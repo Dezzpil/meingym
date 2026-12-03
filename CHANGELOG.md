@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [3.8.5](https://github.com/Dezzpil/meingym/compare/v3.8.4...v3.8.5) (2026-12-03)
+
+
+### Bug Fixes
+
+* изолировать группы подходов между тренировками ([69b93ce](https://github.com/Dezzpil/meingym/commits/69b93cee65983d5e029de002442c9b6f0514dc6d))
+
 ### [3.8.4](https://github.com/Dezzpil/meingym/compare/v3.8.3...v3.8.4) (2026-11-11)
 
 
