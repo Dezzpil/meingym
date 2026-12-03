@@ -15,6 +15,7 @@ import {
   createMassInitial,
   createStrengthInitial,
 } from "@/core/approaches";
+import { cloneApproachGroup } from "@/core/approachGroups";
 import { calculateExerciseDifficulty } from "@/core/difficulty";
 import { prisma } from "@/tools/db";
 
@@ -206,6 +207,20 @@ export async function createExercise(
   }
 
   if (purposeAction) {
+    // Снимок: у упражнения своя группа подходов. Иначе правка плана в одной
+    // тренировке меняла бы план в другой, а удаление подхода каскадом сносило бы
+    // выполненные записи.
+    const sourceGroup = await tx.approachesGroup.findUnique({
+      where: { id: purposeAction.currentApproachGroupId },
+      include: { Approaches: { orderBy: { priority: "asc" } } },
+    });
+    if (!sourceGroup) {
+      throw new Error(
+        `не найдена текущая группа подходов для цели: ${purpose} для упражнения ${actionId}`,
+      );
+    }
+    const approachGroup = await cloneApproachGroup(tx, sourceGroup);
+
     const exercisesCount = await tx.trainingExercise.count({
       where: { trainingId },
     });
@@ -215,30 +230,21 @@ export async function createExercise(
         purposeId: purposeAction.id,
         purpose: purpose,
         priority: exercisesCount + 1,
-        approachGroupId: purposeAction.currentApproachGroupId,
+        approachGroupId: approachGroup.id,
         actionId: actionId,
       },
     });
 
     // рассчитать оценку сложности выполнения упражнения при создании
-    const approachGroup = await tx.approachesGroup.findUnique({
-      where: { id: exercise.approachGroupId },
+    const difficultyScore = calculateExerciseDifficulty({
+      action,
+      approachGroup,
+      purpose,
     });
-    if (approachGroup) {
-      console.log(approachGroup);
-      const difficultyScore = calculateExerciseDifficulty({
-        action,
-        approachGroup,
-        purpose,
-      });
-      console.log(
-        `calc diff score for appgroup ${approachGroup.id}: ${difficultyScore}`,
-      );
-      await tx.trainingExercise.update({
-        where: { id: exercise.id },
-        data: { difficultyScore },
-      });
-    }
+    await tx.trainingExercise.update({
+      where: { id: exercise.id },
+      data: { difficultyScore },
+    });
     return exercise;
   } else {
     throw new Error(

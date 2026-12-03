@@ -28,7 +28,9 @@
     "create-equip-for-users": "node --import tsx src/scripts/create-equipments-for-users.ts",
     "mobile-auth-test": "node --import tsx src/scripts/mobile-auth-test.ts",
     "update-personal-records": "node --import tsx src/scripts/update-personal-records.ts",
-    "update-muscle-loads": "node --import tsx src/scripts/update-muscle-loads.ts"
+    "update-muscle-loads": "node --import tsx src/scripts/update-muscle-loads.ts",
+    "split-shared-approach-groups": "node --import tsx src/scripts/split-shared-approach-groups.ts",
+    "cleanup-orphan-approach-groups": "node --import tsx src/scripts/cleanup-orphan-approach-groups.ts"
   },
   "dependencies": {
     "@commitlint/cli": "^19.2.2",

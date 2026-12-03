@@ -4,11 +4,13 @@ import { prisma } from "@/tools/db";
 import type { Purpose } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { getCurrentUserId } from "@/tools/auth";
+import type { ServerActionResult } from "@/tools/types";
 import {
   ApproachData,
   createApproachGroup,
   linkNewApproachGroupToActionByPurpose,
 } from "@/core/approaches";
+import { replaceTrainingApproachGroup } from "@/core/approachGroups";
 import {
   calculateStats,
   findInfoForCalculateStatsForApproach,
@@ -20,50 +22,54 @@ import {
 } from "@/core/difficulty/recalculate";
 import { recomputeTrainingMuscleLoad } from "@/core/muscleLoad/recalculate";
 
+/**
+ * Правка плана подходов у тренировки. Группа не мутируется: создаётся новая и
+ * переподставляется упражнениям, поэтому подходы с данными не могут пропасть
+ * каскадом, а соседние тренировки не задеваются.
+ */
 export async function handleUpdateApproachGroup(
   groupId: number,
   data: Array<ApproachData>,
-  trainingId?: number,
-) {
+  trainingId: number,
+): Promise<ServerActionResult> {
   const info = await findInfoForCalculateStatsForApproach(groupId);
+  if (!info) {
+    return { ok: false, error: "Группа подходов не найдена" };
+  }
   const stats = calculateStats(
     data,
     info.actionrig,
     info.userweight,
     info.isDurationBased,
   );
-  await prisma.$transaction(async (tx) => {
-    const approachesData = data.map((d) => Object.assign(d, { groupId }));
-    await tx.approach.deleteMany({ where: { groupId } });
-    await tx.approach.createMany({ data: approachesData });
-    await tx.approachesGroup.update({
-      where: { id: groupId },
-      data: {
-        count: approachesData.length,
-        mean: stats.weightMean,
-        sum: stats.weightSum,
-        max: stats.weightMax,
-        countTotal: stats.countSum,
-        countMean: stats.countMean,
-      },
-    });
-  });
-  if (trainingId) {
-    new TrainingTimeAvgScorer().score(trainingId).catch((e) => console.log(e));
 
-    // Recalculate difficulty for exercises using this approach group
-    const exercisesForGroup = await prisma.trainingExercise.findMany({
-      where: { approachGroupId: groupId, trainingId },
-      select: { id: true },
+  const result = await prisma.$transaction(async (tx) => {
+    const replaced = await replaceTrainingApproachGroup(tx, {
+      trainingId,
+      groupId,
+      approaches: data,
+      stats,
     });
-    for (const exercise of exercisesForGroup) {
-      await recalculateExerciseDifficulty(exercise.id);
+    if (!replaced.ok) return replaced;
+
+    for (const exerciseId of replaced.exerciseIds) {
+      await recalculateExerciseDifficulty(exerciseId, tx);
     }
-    await recalculateTrainingDifficulty(trainingId);
-    await recomputeTrainingMuscleLoad(trainingId);
+    await recalculateTrainingDifficulty(trainingId, tx);
+    await recomputeTrainingMuscleLoad(trainingId, tx);
 
-    revalidatePath(`/trainings/${trainingId}`);
+    return replaced;
+  });
+
+  if (!result.ok) {
+    return { ok: false, error: result.error };
   }
+
+  new TrainingTimeAvgScorer().score(trainingId).catch((e) => console.log(e));
+
+  revalidatePath(`/trainings/${trainingId}`);
+  revalidatePath(`/trainings/${trainingId}/execute`);
+  return { ok: true, error: null };
 }
 
 export async function handleCreateNewApproachesGroup(

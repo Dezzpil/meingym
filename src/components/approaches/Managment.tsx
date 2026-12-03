@@ -120,11 +120,14 @@ export function ApproachesManagement({
           );
         }
         if (update) {
-          await handleUpdateApproachGroup(
+          const result = await handleUpdateApproachGroup(
             update.groupId,
             data,
             update.trainingId,
           );
+          if (!result.ok) {
+            setError(result.error);
+          }
         }
       } catch (e: any) {
         setError(e.message);

@@ -5,7 +5,7 @@ import type {
   ActionStrength,
   ApproachesGroup,
 } from "@prisma/client";
-import { CurrentPurpose, SetData, SetDataExecuted } from "@/core/types";
+import { CurrentPurpose, SetData, SetDataExecuted, SetsStats } from "@/core/types";
 import {
   calculateStats,
   findInfoForCalculationStatsForAction,
@@ -46,6 +46,28 @@ export const ApproachesDurationDefault: ApproachData[] = [
   { weight: 0, count: 30, priority: 2 },
 ];
 
+export async function createApproachGroupWithStats(
+  tx: PrismaTransactionClient,
+  approaches: ApproachData[],
+  stats: SetsStats,
+  actionId: number,
+  userId: string,
+): Promise<ApproachesGroup> {
+  return tx.approachesGroup.create({
+    data: {
+      count: stats.len,
+      sum: stats.weightSum,
+      mean: stats.weightMean,
+      countTotal: stats.countSum,
+      countMean: stats.countMean,
+      max: stats.weightMax,
+      Approaches: approaches.length ? { createMany: { data: approaches } } : undefined,
+      actionId,
+      userId,
+    },
+  });
+}
+
 export async function createApproachGroup(
   tx: PrismaTransactionClient,
   approaches: ApproachData[],
@@ -54,30 +76,13 @@ export async function createApproachGroup(
 ): Promise<ApproachesGroup> {
   const info = await findInfoForCalculationStatsForAction(actionId, userId, tx);
   const given = approaches.length ? approaches : ApproachesStrengthDefault;
-  const { len, weightSum, weightMean, weightMax, countSum, countMean } =
-    calculateStats(
-      given,
-      info.actionrig,
-      info.userweight,
-      info.isDurationBased,
-    );
-  return tx.approachesGroup.create({
-    data: {
-      count: len,
-      sum: weightSum,
-      mean: weightMean,
-      countTotal: countSum,
-      countMean: countMean,
-      max: weightMax,
-      Approaches: {
-        createMany: {
-          data: given,
-        },
-      },
-      actionId,
-      userId,
-    },
-  });
+  const stats = calculateStats(
+    given,
+    info.actionrig,
+    info.userweight,
+    info.isDurationBased,
+  );
+  return createApproachGroupWithStats(tx, given, stats, actionId, userId);
 }
 
 export async function linkNewApproachGroupToActionByPurpose(

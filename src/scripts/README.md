@@ -12,9 +12,33 @@ npm run update-personal-records
 npm run create-equip-for-users
 npm run collect-exercise-time
 npm run mobile-auth-test <email>
+npm run split-shared-approach-groups
+npm run cleanup-orphan-approach-groups
 ```
 
+Скрипты работы с группами подходов по умолчанию только печатают план и ничего не пишут в БД — изменения применяются флагом `--apply`.
+
 Переменные окружения каждый скрипт поднимает сам через `dotenv`: все читают `.env.local`, исключение — `mobile-auth-test.ts`, он грузит `.env` (симлинк на `.env.local`).
+
+## Группы подходов
+
+### split-shared-approach-groups.ts
+
+Разводит общие группы подходов: если на одну `ApproachesGroup` ссылается несколько упражнений разных тренировок, каждое кроме одного получает собственный снимок. Одно упражнение остаётся на исходной группе, поэтому указатель `currentApproachGroupId` сохраняется. Заготовки подходов у перенесённых упражнений удаляются, подходы с данными не трогаются. Нужен для данных, созданных до появления снимка в `createExercise`.
+
+```bash
+npm run split-shared-approach-groups            # план
+npm run split-shared-approach-groups -- --apply
+```
+
+### cleanup-orphan-approach-groups.ts
+
+Удаляет группы подходов, на которые не ссылается ни одно упражнение, ни одна цель и ни один подход с данными. Такие группы копятся после правок плана (правка создаёт новую группу) и после удаления тренировок.
+
+```bash
+npm run cleanup-orphan-approach-groups            # список
+npm run cleanup-orphan-approach-groups -- --apply
+```
 
 ## Пересчёт справочников и статистики
 
