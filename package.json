@@ -13,13 +13,14 @@
     "release:patch": "standard-version -r patch",
     "release:feature": "standard-version -r minor",
     "release:breaking": "standard-version -r major",
-    "test:core": "node --import tsx --test src/tests/core/**/*.test.ts",
+    "test:core": "node --import tsx --test \"src/tests/core/**/*.test.ts\"",
     "test:core:progression": "node --import tsx --test src/tests/core/progression/strategy/simple.test.ts",
     "test:core:progression1": "node --import tsx --test src/tests/core/progression/strategy/simple1.test.ts",
     "test:core:progression2": "node --import tsx --test src/tests/core/progression/strategy/simple2.test.ts",
     "test:mobile-auth": "node --experimental-test-module-mocks --import tsx --test src/tests/mobile-auth/*.test.ts",
-    "test:mobile": "node --experimental-test-module-mocks --import tsx --test src/tests/mobile/**/*.test.ts",
+    "test:mobile": "node --experimental-test-module-mocks --import tsx --test \"src/tests/mobile/**/*.test.ts\"",
     "test:tools": "node --import tsx --test src/tests/tools/*.test.ts",
+    "test:mcp": "node --import tsx --test \"src/tests/mcp/**/*.test.ts\"",
     "update-actions": "node --import tsx src/scripts/update-actions.ts",
     "update-training-exercises": "node --import tsx src/scripts/update-training-exercises.ts",
     "update-approaches-groups": "node --import tsx src/scripts/update-approaches-groups.ts",
@@ -29,12 +30,16 @@
     "mobile-auth-test": "node --import tsx src/scripts/mobile-auth-test.ts",
     "update-personal-records": "node --import tsx src/scripts/update-personal-records.ts",
     "update-muscle-loads": "node --import tsx src/scripts/update-muscle-loads.ts",
+    "update-digests": "node --import tsx src/scripts/update-digests.ts",
+    "update-checkup-flags": "node --import tsx src/scripts/update-checkup-flags.ts",
     "split-shared-approach-groups": "node --import tsx src/scripts/split-shared-approach-groups.ts",
-    "cleanup-orphan-approach-groups": "node --import tsx src/scripts/cleanup-orphan-approach-groups.ts"
+    "cleanup-orphan-approach-groups": "node --import tsx src/scripts/cleanup-orphan-approach-groups.ts",
+    "create-mcp-token": "node --import tsx src/scripts/create-mcp-token.ts"
   },
   "dependencies": {
     "@commitlint/cli": "^19.2.2",
     "@commitlint/config-conventional": "^19.2.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@next-auth/prisma-adapter": "^1.0.7",
     "@prisma/client": "^5.7.1",
     "axios": "^1.7.9",
@@ -60,7 +65,7 @@
     "react-select": "^5.8.0",
     "recharts": "^2.12.7",
     "redis": "^4.6.13",
-    "zod": "^3.22.4"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

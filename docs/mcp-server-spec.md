@@ -24,7 +24,7 @@
 | `get_records` — рекорды | `MAX_WEIGHT` / `MAX_VOLUME` (для duration — Σ секунд), all-time и периодические, `previousValue` — прежний лучший | `PersonalRecord` | Уже хранится |
 | `get_dynamics` — нить «про одно и то же» | `relativeToMean = (d − mean)/mean·100`, нужно ≥ 3 тренировок одной `muscleSignature`; спарклайн — до 8 последних точек; like-for-like `delta = (cur − prev)/prev·100` | `computeBatchDynamics`, `computeLikeForLikeComparisons` | Уже хранится |
 | `get_muscle_load` — нагрузка по группам мышц | доля группы = `Σ(sizeFactor·роль) / Σвсех` × сложность упражнения; роли: агонист 0.7, синергист 0.3; сумма `plannedLoad` = `difficultyScore`, сумма `executedLoad` = `executedDifficultyScore` | `TrainingMuscleLoad` (`distributeExerciseLoad`) | Уже хранится |
-| `get_wellness` — самочувствие и выгорание | `burnoutScore = среднее 4 ответов BAT-4`, риск при ≥ 3.5 (`BURNOUT_THRESHOLD`); `sleep`, `nutrition`, `preWorkout`, `stress` 1–5 | `Checkup`, `isBurnoutRisk` | Уже хранится |
+| `get_wellness` — самочувствие и выгорание | `burnoutScore = среднее 4 ответов BAT-4`, риск при ≥ 3.5 (`BURNOUT_THRESHOLD`); `sleep`, `nutrition` 1–5; `preWorkoutTaken`, `stressPresent` — переключатели (`null` — не отвечал) | `Checkup`, `isBurnoutRisk` | Уже хранится |
 | `get_soreness` — болезненность, недогруженные мышцы | недогружена: тренировалась ≥ 2 раз и > 50% случаев болезненность `NONE`/`LIGHT` | `findTrainingAwaitingSoreness`, `findUnderLoadedMuscles` | Уже хранится (берёт только 5 последних тренировок — параметризовать) |
 | `get_weight_history` | — | `Weight` | Уже хранится |
 | `search_exercises` — подбор упражнений | фильтры: группа мышц, мышца, `rig`, `require`, `isDurationBased`, текст (GIN trgm индекс по `Action.search`); роли мышц, `base`, похожие упражнения | `Action`, `SimilarExercises`, `Muscle` | Уже хранится |
@@ -49,7 +49,7 @@
 - `src/mcp/tools/read/*.ts` — read-инструменты из таблицы выше; бизнес-логика не дублируется, вызываются функции `src/core/*` и `src/mobile/*`
 - `src/mcp/resources.ts` — `meingym://profile`, `meingym://period/current`, `meingym://glossary` (формулы метрик и что означает каждое число), `meingym://exercises/{actionId}`
 - `src/mcp/prompts.ts` — `analyze_last_training`, `plan_week`, `explain_plateau`, `review_period`, `propose_next_training`
-- Тесты: `src/tests/mcp/auth.test.ts`, `src/tests/mcp/read-tools.test.ts`
+- Тесты: `src/tests/mcp/auth.test.ts`, `src/tests/mcp/inventory.test.ts` (состав инструментов, ресурсов и промптов), `src/tests/mcp/input-validation.test.ts` (отказ на некорректный вход без обращения к БД)
 
 ### Этап 1 — симуляция, guardrails, запись
 
@@ -100,27 +100,18 @@
 
 ## Список тестов
 
-- [ ] `src/tests/mcp/auth.test.ts` — хэш токена, отзыв, срок жизни, scope, отказ при чужом/просроченном токене
-- [ ] `src/tests/core/simulation.test.ts` — `get_next_progression` и `preview_training`; граничные: нет выполнений, нет веса для `rig = OTHER`, duration-упражнение, одна точка истории
-- [ ] `src/tests/core/equipmentConstraints.test.ts` — нет нужного rig/require, вес вне `[min, max]`, шаг диска, пустой набор оборудования
-- [ ] `src/tests/mcp/guards.test.ts` — начатая тренировка, прошедшая дата, дубликат упражнения, токен без `write`
-- [ ] `src/tests/core/detectors/*.test.ts` — плато, конфликты 72 ч, adherence, корреляция при малом n
-- [ ] `src/tests/core/digest.test.ts` — сборка payload за неделю, пустая неделя, границы недели
-- [ ] Граничные случаи во всех: нет данных, 0 записей, `muscleSignature = null`, одна запись
-- [ ] Численная точность: `closeTo` для процентов, средних и долей нагрузки
-- [ ] Формат входных данных — `Pick<Training, …>` с типом-алиасом, без полных моков Prisma
-- [ ] `npx tsc --noEmit` без ошибок
-- [ ] `npm run test:core`, `npm run test:mobile`, `npm run test:tools` — все зелёные
+- [x] `src/tests/mcp/auth.test.ts` — хэш токена, отзыв, срок жизни, scope, отказ при чужом/просроченном токене
+- [x] `src/tests/core/simulation.test.ts` — `get_next_progression` и `preview_training`; граничные: нет выполнений, нет веса для `rig = OTHER`, duration-упражнение, одна точка истории
+- [x] `src/tests/core/equipmentConstraints.test.ts` — нет нужного rig/require, вес вне `[min, max]`, шаг диска, пустой набор оборудования
+- [x] `src/tests/mcp/guards.test.ts` — начатая тренировка, прошедшая дата, дубликат упражнения, токен без `write`
+- [x] `src/tests/core/detectors/*.test.ts` — плато, конфликты 72 ч, adherence, корреляция при малом n
+- [x] `src/tests/core/digest.test.ts` — сборка payload за неделю, пустая неделя, границы недели
+- [x] Граничные случаи во всех: нет данных, 0 записей, `muscleSignature = null`, одна запись
+- [x] Численная точность: сравнение с допуском `1e-9` для процентов, средних и долей нагрузки
+- [x] Формат входных данных — `Pick<Training, …>` с типом-алиасом, без полных моков Prisma
+- [x] `npx tsc --noEmit` без ошибок
+- [x] `npm run test:core`, `npm run test:mobile`, `npm run test:tools` — все зелёные
 
 ## Открытые продуктовые ручки
 
-- Общий `ApproachesGroup`: закрыто — вариант «снимок + публикация».
-- Лимит сложности на тренировку — жёсткий блок или предупреждение в ответе инструмента?
-- Порог окна восстановления 72 ч — зафиксировать или сделать параметром инструмента?
-- Плато: сколько точек без роста считать плато и какой порог дельты?
-- Корреляция «самочувствие ↔ нагрузка»: минимальный n и метод (Пирсон / Спирмен); как подавать вывод, чтобы не выдавать корреляцию за причинность.
-- Запись самочувствия и болезненности: предлагаю оставить read-only — это субъективные данные пользователя. Подтвердить.
-- Срок жизни PAT, привязка к IP, нужен ли UI выпуска токенов на этапе 3 или достаточно скрипта.
-- Дайджест: всем пользователям с активным периодом или по флагу; день недели и час запуска.
-- Транспорт: только Streamable HTTP или дополнительно SSE для старых клиентов.
-- Нужны ли MCP-уведомления (resource subscriptions) или достаточно опроса.
+Все ручки закрыты решениями, они собраны в таблице «Принятые решения по открытым вопросам» в `docs/mcp-server.md`.

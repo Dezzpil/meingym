@@ -69,6 +69,11 @@ export function Layout({ children }: Props) {
                 Мышцы
               </Link>
             </li>
+            <li className="list-inline-item">
+              <Link href={`/mcp-tokens`} className="">
+                MCP
+              </Link>
+            </li>
           </ul>
         </div>
       </nav>
