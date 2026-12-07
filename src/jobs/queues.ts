@@ -4,6 +4,7 @@ import { calculationScoreProcessor } from "@/jobs/processors/scores";
 import { checkInactivePeriodsProcessor } from "@/jobs/processors/periods";
 import { cleanupImagesProcessor } from "@/jobs/processors/images";
 import { trainingProcessingProcessor } from "@/jobs/processors/trainings";
+import { weeklyDigestProcessor } from "@/jobs/processors/digest";
 
 export const scoresQueue = new Bull(queueNames.scores, {
   redis: redisConfig,
@@ -24,3 +25,8 @@ export const trainingsQueue = new Bull(queueNames.trainings, {
   redis: redisConfig,
 });
 trainingsQueue.process(jobNames.trainings.processCompleted, trainingProcessingProcessor);
+
+export const digestQueue = new Bull(queueNames.digest, {
+  redis: redisConfig,
+});
+digestQueue.process(jobNames.digest.weekly, weeklyDigestProcessor);

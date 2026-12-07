@@ -12,6 +12,7 @@ export const queueNames = {
   periods: "periods",
   images: "images",
   trainings: "trainings",
+  digest: "digest",
 };
 
 // Job names
@@ -27,6 +28,9 @@ export const jobNames = {
   },
   trainings: {
     processCompleted: "process-completed-training",
+  },
+  digest: {
+    weekly: "weekly-digest",
   },
 };
 
