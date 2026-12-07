@@ -62,6 +62,48 @@ model User {
   MuscleSoreness MuscleSoreness[]
 
   TrainingMuscleLoad TrainingMuscleLoad[]
+
+  McpToken McpToken[]
+
+  WeeklyDigest WeeklyDigest[]
+}
+
+// Готовая сводка недели: собирается фоновой задачей, читается агентом и UI
+model WeeklyDigest {
+  id Int @id @default(autoincrement())
+
+  userId String
+  User   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  weekStart DateTime
+  payload   Json
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, weekStart])
+}
+
+// Токены доступа для MCP-сервера: хранится только sha256-хэш, отзыв и срок жизни
+model McpToken {
+  id Int @id @default(autoincrement())
+
+  userId String
+  User   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name String
+
+  tokenHash String @unique
+
+  // допустимые значения: "read", "write"
+  scopes String[] @default(["read"])
+
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model Equipment {
@@ -927,20 +969,28 @@ model Checkup {
   trainingId Int       @unique
   Training   Training  @relation(fields: [trainingId], references: [id], onDelete: Cascade)
 
-  // Basic wellness (1–5)
+  // Базовое самочувствие (1–5)
   sleep     Int
   nutrition Int
-  preWorkout Int
-  stress    Int
 
-  // BAT-4 burnout screening (1–5, nullable — skipped if user is not employed)
+  // Устарели: переключатели «да/нет» ниже пришли им на смену, потому что
+  // «3 = нормально» не означало ничего полезного. Колонки оставлены только для истории.
+  preWorkout Int?
+  stress     Int?
+
+  // Null — человек не отвечал (например, пропустил анкету).
+  preWorkoutTaken Boolean?
+  stressPresent   Boolean?
+
+  // Скрининг выгорания BAT-4 (1–5); поля пустые, если анкета не заполнялась.
+  // Вопросы про текущее состояние и не привязаны к занятости пользователя.
   burnoutExhaustion Int?
   burnoutDistance   Int?
   burnoutCognitive  Int?
   burnoutEmotional  Int?
   burnoutScore      Float?
 
-  // User's difficulty decision
+  // Решение пользователя по сложности тренировки
   difficultyChoice DifficultyChoice?
 
   createdAt DateTime @default(now())
