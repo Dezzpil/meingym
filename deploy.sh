@@ -15,4 +15,9 @@ npm run update-actions
 #npm run create-equip-for-users
 npm run update-personal-records
 
+# Оба бэкфилла идемпотентны: флаги должны быть пересчитаны до дайджестов,
+# потому что дайджест строит доли «да» по ним.
+npm run update-checkup-flags -- --apply
+npm run update-digests -- --apply
+
 pm2 start meingym

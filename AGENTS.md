@@ -62,7 +62,7 @@ npm run workers           # воркеры фоновых задач (нужен
 - `.env` — симлинк на `.env.local`; шаблон переменных — `.env.dist`. Для работы нужны PostgreSQL и Redis (docker-compose.yml поднимает БД).
 - Кэширование запросов уровня запроса — React `cache()` в `src/tools/cachedQueries.ts`; переиспользовать, а не создавать дубликаты.
 - Релизы через standard-version: `npm run release:patch | feature | breaking`.
-- Деплой: `deploy.sh` — `pm2 stop meingym`, `npm ci`, `prisma generate`, `prisma migrate deploy`, `npm run build`, затем пересчёт данных (`npm run update-actions` и `npm run update-personal-records`) и `pm2 start meingym`. Дампы БД кладутся в `dumps/` и восстанавливаются внутри docker-контейнера БД через `psql --file=/dumps/...`.
+- Деплой: `deploy.sh` — `pm2 stop meingym`, `npm ci`, `prisma generate`, `prisma migrate deploy`, `npm run build`, затем пересчёт данных (`npm run update-actions`, `npm run update-personal-records`, `npm run update-checkup-flags -- --apply`, `npm run update-digests -- --apply`) и `pm2 start meingym`. Дампы БД кладутся в `dumps/` и восстанавливаются внутри docker-контейнера БД через `psql --file=/dumps/...`.
 - После правки `prisma/schema.prisma`: создать миграцию (`npm run prisma:migrate`); Prisma-клиент генерируется стандартными хуками.
 
 ## Документация перед правками чувствительных зон
