@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.9.0](https://github.com/Dezzpil/meingym/compare/v3.8.5...v3.9.0) (2026-12-07)
+
+
+### Features
+
+* **db:** токены MCP, недельные дайджесты и флаги чекапа ([164384a](https://github.com/Dezzpil/meingym/commits/164384abba16eb5f98fee19ae090ba0edcfad894))
+* MCP-сервер под ключ с собственными токенами ([31bcef9](https://github.com/Dezzpil/meingym/commits/31bcef931c9fec974ce79e0da0f37f9ada00bad9))
+* детекторы паттернов, симуляция плана и проверки оборудования ([d2e53e0](https://github.com/Dezzpil/meingym/commits/d2e53e02e6aee86e261dbdfc12e58bad2744b110))
+* еженедельные дайджесты тренировок ([5a99d7b](https://github.com/Dezzpil/meingym/commits/5a99d7b3789a7d1db898f46978fc06086539e39d))
+* предтрен и стресс в чекапе — переключатели вместо шкалы 1–5 ([3de3692](https://github.com/Dezzpil/meingym/commits/3de36920b9ca2c5638a76563aeaf0e224e3c60e9))
+* список тренировок — колонка подписей и дополнительные факты ([dd84a56](https://github.com/Dezzpil/meingym/commits/dd84a569f6e616fe6cc8ca3ea54d74565be05183))
+
 ### [3.8.5](https://github.com/Dezzpil/meingym/compare/v3.8.4...v3.8.5) (2026-12-03)
 
 
