@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [3.9.1](https://github.com/Dezzpil/meingym/compare/v3.9.0...v3.9.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* бэкфиллы чекапа и дайджестов выполняются при деплое ([34acc31](https://github.com/Dezzpil/meingym/commits/34acc319e55231ede88ef9c9324b7720e78ae563))
+
 ## [3.9.0](https://github.com/Dezzpil/meingym/compare/v3.8.5...v3.9.0) (2026-12-07)
 
 
