@@ -9,8 +9,8 @@ export type MobileCheckupDTO = {
   trainingId: number;
   sleep: number;
   nutrition: number;
-  preWorkout: number;
-  stress: number;
+  preWorkoutTaken: boolean | null;
+  stressPresent: boolean | null;
   burnoutExhaustion: number | null;
   burnoutDistance: number | null;
   burnoutCognitive: number | null;
@@ -32,8 +32,8 @@ export type MobileCheckupInput = {
   trainingId: number;
   sleep: number;
   nutrition: number;
-  preWorkout: number;
-  stress: number;
+  preWorkoutTaken?: boolean | null;
+  stressPresent?: boolean | null;
   burnoutExhaustion?: number | null;
   burnoutDistance?: number | null;
   burnoutCognitive?: number | null;
@@ -73,8 +73,8 @@ export async function getCheckupList(
     trainingId: c.trainingId,
     sleep: c.sleep,
     nutrition: c.nutrition,
-    preWorkout: c.preWorkout,
-    stress: c.stress,
+    preWorkoutTaken: c.preWorkoutTaken,
+    stressPresent: c.stressPresent,
     burnoutExhaustion: c.burnoutExhaustion,
     burnoutDistance: c.burnoutDistance,
     burnoutCognitive: c.burnoutCognitive,
@@ -102,8 +102,8 @@ export async function getCheckupForTraining(
     trainingId: checkup.trainingId,
     sleep: checkup.sleep,
     nutrition: checkup.nutrition,
-    preWorkout: checkup.preWorkout,
-    stress: checkup.stress,
+    preWorkoutTaken: checkup.preWorkoutTaken,
+    stressPresent: checkup.stressPresent,
     burnoutExhaustion: checkup.burnoutExhaustion,
     burnoutDistance: checkup.burnoutDistance,
     burnoutCognitive: checkup.burnoutCognitive,
@@ -140,8 +140,8 @@ export async function createCheckup(
     update: {
       sleep: input.sleep,
       nutrition: input.nutrition,
-      preWorkout: input.preWorkout,
-      stress: input.stress,
+      preWorkoutTaken: input.preWorkoutTaken ?? null,
+      stressPresent: input.stressPresent ?? null,
       burnoutExhaustion: input.burnoutExhaustion ?? null,
       burnoutDistance: input.burnoutDistance ?? null,
       burnoutCognitive: input.burnoutCognitive ?? null,
@@ -154,8 +154,8 @@ export async function createCheckup(
       trainingId: input.trainingId,
       sleep: input.sleep,
       nutrition: input.nutrition,
-      preWorkout: input.preWorkout,
-      stress: input.stress,
+      preWorkoutTaken: input.preWorkoutTaken ?? null,
+      stressPresent: input.stressPresent ?? null,
       burnoutExhaustion: input.burnoutExhaustion ?? null,
       burnoutDistance: input.burnoutDistance ?? null,
       burnoutCognitive: input.burnoutCognitive ?? null,
@@ -170,8 +170,8 @@ export async function createCheckup(
     trainingId: checkup.trainingId,
     sleep: checkup.sleep,
     nutrition: checkup.nutrition,
-    preWorkout: checkup.preWorkout,
-    stress: checkup.stress,
+    preWorkoutTaken: checkup.preWorkoutTaken,
+    stressPresent: checkup.stressPresent,
     burnoutExhaustion: checkup.burnoutExhaustion,
     burnoutDistance: checkup.burnoutDistance,
     burnoutCognitive: checkup.burnoutCognitive,

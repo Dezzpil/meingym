@@ -47,8 +47,8 @@ export default async function ProfilePage() {
       createdAt: true,
       sleep: true,
       nutrition: true,
-      preWorkout: true,
-      stress: true,
+      preWorkoutTaken: true,
+      stressPresent: true,
       burnoutScore: true,
     },
   });

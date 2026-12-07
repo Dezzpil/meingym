@@ -90,23 +90,33 @@ export async function POST(request: NextRequest) {
   }
 }
 
-function validateCheckupInput(body: any):
-  | { valid: true; data: MobileCheckupInput }
-  | { valid: false; error: string } {
+function validateCheckupInput(
+  body: any,
+): { valid: true; data: MobileCheckupInput } | { valid: false; error: string } {
   if (typeof body.trainingId !== "number" || body.trainingId <= 0) {
     return { valid: false, error: "trainingId must be a positive integer" };
   }
 
-  const intFields = ["sleep", "nutrition", "preWorkout", "stress"] as const;
+  const intFields = ["sleep", "nutrition"] as const;
   for (const field of intFields) {
-    if (
-      typeof body[field] !== "number" ||
-      body[field] < 1 ||
-      body[field] > 5
-    ) {
+    if (typeof body[field] !== "number" || body[field] < 1 || body[field] > 5) {
       return {
         valid: false,
         error: `${field} must be an integer between 1 and 5`,
+      };
+    }
+  }
+
+  const flagFields = ["preWorkoutTaken", "stressPresent"] as const;
+  for (const field of flagFields) {
+    if (
+      body[field] !== undefined &&
+      body[field] !== null &&
+      typeof body[field] !== "boolean"
+    ) {
+      return {
+        valid: false,
+        error: `${field} must be a boolean or null`,
       };
     }
   }
@@ -121,9 +131,7 @@ function validateCheckupInput(body: any):
     if (
       body[field] !== undefined &&
       body[field] !== null &&
-      (typeof body[field] !== "number" ||
-        body[field] < 1 ||
-        body[field] > 5)
+      (typeof body[field] !== "number" || body[field] < 1 || body[field] > 5)
     ) {
       return {
         valid: false,
@@ -139,7 +147,9 @@ function validateCheckupInput(body: any):
   ) {
     return {
       valid: false,
-      error: `difficultyChoice must be one of: ${Object.values(DifficultyChoice).join(", ")}`,
+      error: `difficultyChoice must be one of: ${Object.values(
+        DifficultyChoice,
+      ).join(", ")}`,
     };
   }
 
@@ -149,8 +159,8 @@ function validateCheckupInput(body: any):
       trainingId: body.trainingId,
       sleep: body.sleep,
       nutrition: body.nutrition,
-      preWorkout: body.preWorkout,
-      stress: body.stress,
+      preWorkoutTaken: body.preWorkoutTaken ?? null,
+      stressPresent: body.stressPresent ?? null,
       burnoutExhaustion: body.burnoutExhaustion ?? null,
       burnoutDistance: body.burnoutDistance ?? null,
       burnoutCognitive: body.burnoutCognitive ?? null,

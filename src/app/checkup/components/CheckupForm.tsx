@@ -2,13 +2,17 @@
 
 import React, { useState } from "react";
 import SegmentedSlider from "@/components/SegmentedSlider";
+import ToggleChip from "@/components/ToggleChip";
+import { FaBolt, FaBrain } from "react-icons/fa6";
 import { DifficultyChoice } from "@prisma/client";
 import { saveCheckup } from "@/app/checkup/actions";
 import { calculateBurnoutScore, isBurnoutRisk } from "@/core/burnout";
+import { formatCheckupFlag } from "@/core/checkup";
+import { CheckupFlags } from "@/app/checkup/types";
 
 type Props = {
   trainingId: number;
-  isEmployed: boolean;
+  daysSinceLastTraining: number | null;
 };
 
 const WELLBEING_OPTIONS = [
@@ -19,7 +23,7 @@ const WELLBEING_OPTIONS = [
   { value: "5", label: "5", hint: "Отлично" },
 ];
 
-const BURNOUT_OPTIONS = [
+const STATE_OPTIONS = [
   { value: "1", label: "1", hint: "Никогда" },
   { value: "2", label: "2" },
   { value: "3", label: "3", hint: "Иногда" },
@@ -27,11 +31,11 @@ const BURNOUT_OPTIONS = [
   { value: "5", label: "5", hint: "Всегда" },
 ];
 
-export function CheckupForm({ trainingId, isEmployed }: Props) {
+export function CheckupForm({ trainingId, daysSinceLastTraining }: Props) {
   const [sleep, setSleep] = useState("3");
   const [nutrition, setNutrition] = useState("3");
-  const [preWorkout, setPreWorkout] = useState("3");
-  const [stress, setStress] = useState("3");
+  const [preWorkoutTaken, setPreWorkoutTaken] = useState<boolean | null>(null);
+  const [stressPresent, setStressPresent] = useState<boolean | null>(null);
 
   const [exhaustion, setExhaustion] = useState("1");
   const [distance, setDistance] = useState("1");
@@ -41,40 +45,41 @@ export function CheckupForm({ trainingId, isEmployed }: Props) {
   const [showBurnoutDecision, setShowBurnoutDecision] = useState(false);
   const [burnoutScore, setBurnoutScore] = useState(0);
   const [handling, setHandling] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+
+  const flagValues = { preWorkoutTaken, stressPresent };
+
+  const payload = (difficultyChoice: DifficultyChoice) => ({
+    trainingId,
+    sleep: parseInt(sleep),
+    nutrition: parseInt(nutrition),
+    preWorkoutTaken,
+    stressPresent,
+    burnoutExhaustion: parseInt(exhaustion),
+    burnoutDistance: parseInt(distance),
+    burnoutCognitive: parseInt(cognitive),
+    burnoutEmotional: parseInt(emotional),
+    difficultyChoice,
+  });
 
   const handleSubmit = async () => {
     setHandling(true);
     try {
-      const burnoutAnswers = isEmployed
-        ? {
-            exhaustion: parseInt(exhaustion),
-            distance: parseInt(distance),
-            cognitive: parseInt(cognitive),
-            emotional: parseInt(emotional),
-          }
-        : null;
+      const score = calculateBurnoutScore({
+        exhaustion: parseInt(exhaustion),
+        distance: parseInt(distance),
+        cognitive: parseInt(cognitive),
+        emotional: parseInt(emotional),
+      });
 
-      const score = burnoutAnswers ? calculateBurnoutScore(burnoutAnswers) : 0;
-
-      if (burnoutAnswers && isBurnoutRisk(score)) {
+      if (isBurnoutRisk(score)) {
         setBurnoutScore(score);
         setShowBurnoutDecision(true);
         setHandling(false);
         return;
       }
 
-      await saveCheckup({
-        trainingId,
-        sleep: parseInt(sleep),
-        nutrition: parseInt(nutrition),
-        preWorkout: parseInt(preWorkout),
-        stress: parseInt(stress),
-        burnoutExhaustion: burnoutAnswers?.exhaustion ?? null,
-        burnoutDistance: burnoutAnswers?.distance ?? null,
-        burnoutCognitive: burnoutAnswers?.cognitive ?? null,
-        burnoutEmotional: burnoutAnswers?.emotional ?? null,
-        difficultyChoice: DifficultyChoice.NORMAL,
-      });
+      await saveCheckup(payload(DifficultyChoice.NORMAL));
     } catch (e) {
       console.error(e);
     }
@@ -84,46 +89,25 @@ export function CheckupForm({ trainingId, isEmployed }: Props) {
   const handleBurnoutChoice = async (choice: DifficultyChoice) => {
     setHandling(true);
     try {
-      await saveCheckup({
-        trainingId,
-        sleep: parseInt(sleep),
-        nutrition: parseInt(nutrition),
-        preWorkout: parseInt(preWorkout),
-        stress: parseInt(stress),
-        burnoutExhaustion: parseInt(exhaustion),
-        burnoutDistance: parseInt(distance),
-        burnoutCognitive: parseInt(cognitive),
-        burnoutEmotional: parseInt(emotional),
-        difficultyChoice: choice,
-      });
+      await saveCheckup(payload(choice));
     } catch (e) {
       console.error(e);
     }
     setHandling(false);
   };
 
-  const handleSkip = async () => {
-    setHandling(true);
-    try {
-      await saveCheckup({
-        trainingId,
-        sleep: 3,
-        nutrition: 3,
-        preWorkout: 3,
-        stress: 3,
-        difficultyChoice: DifficultyChoice.NORMAL,
-      });
-    } catch (e) {
-      console.error(e);
-    }
-    setHandling(false);
-  };
+  // Пропущенная анкета не становится ответом «нет»: записи в БД просто нет.
+  const handleSkip = () => setDismissed(true);
+
+  if (dismissed) return null;
 
   if (showBurnoutDecision) {
     return (
       <div className="card mb-3">
         <div className="card-body">
-          <h5 className="card-title">Уровень выгорания: {burnoutScore.toFixed(1)}/5</h5>
+          <h5 className="card-title">
+            Уровень выгорания: {burnoutScore.toFixed(1)}/5
+          </h5>
           <p className="text-muted">
             Ты выгораешь. Тренировка поможет — погнали?
           </p>
@@ -180,74 +164,90 @@ export function CheckupForm({ trainingId, isEmployed }: Props) {
           />
         </div>
 
+        {CheckupFlags.map((flag) => {
+          const value = flagValues[flag.key];
+          const set =
+            flag.key === "preWorkoutTaken"
+              ? setPreWorkoutTaken
+              : setStressPresent;
+          return (
+            <div className="mb-3" key={flag.key}>
+              <label className="form-label">{flag.label}</label>
+              <div className="d-flex align-items-center flex-wrap gap-2">
+                <ToggleChip
+                  checked={value === true}
+                  onChange={set}
+                  icon={
+                    flag.key === "preWorkoutTaken" ? <FaBolt /> : <FaBrain />
+                  }
+                  label={flag.yes}
+                  ariaLabel={`${flag.label}: ${flag.yes}`}
+                  tone={flag.key === "stressPresent" ? "warning" : "secondary"}
+                />
+                {value !== true && (
+                  <span className="text-muted small">
+                    {
+                      formatCheckupFlag(value, {
+                        yes: flag.yes,
+                        no: flag.no,
+                      }).text
+                    }
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        <hr />
+        <p className="text-muted small">
+          Как ты себя чувствуешь сейчас
+          {daysSinceLastTraining === null
+            ? " — выполненной тренировки ещё не было"
+            : ` — с последней тренировки прошло ${daysSinceLastTraining} ${pluralDays(
+                daysSinceLastTraining,
+              )}`}
+        </p>
+
         <div className="mb-3">
-          <label className="form-label">Предтреник</label>
+          <label className="form-label">Опустошённость</label>
           <SegmentedSlider
-            options={WELLBEING_OPTIONS}
-            value={preWorkout}
-            onChange={setPreWorkout}
-            ariaLabel="Предтренировочное состояние"
+            options={STATE_OPTIONS}
+            value={exhaustion}
+            onChange={setExhaustion}
+            ariaLabel="Ментальное истощение"
           />
         </div>
 
         <div className="mb-3">
-          <label className="form-label">Стресс</label>
+          <label className="form-label">Потеря интереса</label>
           <SegmentedSlider
-            options={WELLBEING_OPTIONS}
-            value={stress}
-            onChange={setStress}
-            ariaLabel="Уровень стресса"
+            options={STATE_OPTIONS}
+            value={distance}
+            onChange={setDistance}
+            ariaLabel="Потеря интереса к делам"
           />
         </div>
 
-        {isEmployed && (
-          <>
-            <hr />
-            <p className="text-muted small">
-              Оцени своё состояние на работе за последние пару недель
-            </p>
+        <div className="mb-3">
+          <label className="form-label">Трудно сосредоточиться</label>
+          <SegmentedSlider
+            options={STATE_OPTIONS}
+            value={cognitive}
+            onChange={setCognitive}
+            ariaLabel="Когнитивные трудности"
+          />
+        </div>
 
-            <div className="mb-3">
-              <label className="form-label">Ментальное истощение</label>
-              <SegmentedSlider
-                options={BURNOUT_OPTIONS}
-                value={exhaustion}
-                onChange={setExhaustion}
-                ariaLabel="Ментальное истощение"
-              />
-            </div>
-
-            <div className="mb-3">
-              <label className="form-label">Потеря интереса</label>
-              <SegmentedSlider
-                options={BURNOUT_OPTIONS}
-                value={distance}
-                onChange={setDistance}
-                ariaLabel="Потеря интереса к работе"
-              />
-            </div>
-
-            <div className="mb-3">
-              <label className="form-label">Трудно сосредоточиться</label>
-              <SegmentedSlider
-                options={BURNOUT_OPTIONS}
-                value={cognitive}
-                onChange={setCognitive}
-                ariaLabel="Когнитивные трудности"
-              />
-            </div>
-
-            <div className="mb-3">
-              <label className="form-label">Эмоциональные срывы</label>
-              <SegmentedSlider
-                options={BURNOUT_OPTIONS}
-                value={emotional}
-                onChange={setEmotional}
-                ariaLabel="Эмоциональная нестабильность"
-              />
-            </div>
-          </>
-        )}
+        <div className="mb-3">
+          <label className="form-label">Эмоциональные срывы</label>
+          <SegmentedSlider
+            options={STATE_OPTIONS}
+            value={emotional}
+            onChange={setEmotional}
+            ariaLabel="Эмоциональная нестабильность"
+          />
+        </div>
 
         <div className="d-flex gap-2 justify-content-end">
           <button
@@ -268,4 +268,12 @@ export function CheckupForm({ trainingId, isEmployed }: Props) {
       </div>
     </div>
   );
+}
+
+function pluralDays(n: number): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return "день";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return "дня";
+  return "дней";
 }

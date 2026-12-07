@@ -1015,7 +1015,15 @@ curl -X GET "https://meingym.online/api/mobile/v1/records?since=2026-07-01T00:00
 
 ## Чекапы (Checkups)
 
-Пре-тренировочные чекапы: оценка сна, питания, предтреника, стресса и опциональный скрининг проф. выгорания (BAT-4).
+Пре-тренировочные чекапы: оценка сна и питания по шкале 1–5, два переключателя («предтрен принят»,
+«стресс есть») и опциональный скрининг проф. выгорания (BAT-4).
+
+> **Совместимость.** Поля `preWorkout` и `stress` (шкала 1–5) удалены из контракта: «3 = нормально»
+> не несёт полезного смысла. На их место пришли булевы `preWorkoutTaken` и `stressPresent`,
+> где `null` означает «человек не отвечал». Старые колонки остались в БД только для истории.
+> Клиент обязан отправлять новые поля; сервер старые не читает и не пишет.
+> Вопросы BAT-4 сформулированы про текущее состояние («с последней тренировки», а не «за последние
+> две недели») и больше не привязаны к работе: истощение может быть от любой деятельности.
 
 ### GET /checkup/settings
 
@@ -1030,10 +1038,10 @@ curl -X GET "https://meingym.online/api/mobile/v1/records?since=2026-07-01T00:00
 }
 ```
 
-| Поле              | Тип       | Описание                                 |
-|-------------------|-----------|------------------------------------------|
-| `checkupsEnabled` | `boolean` | Показывать чекапы перед тренировкой      |
-| `isEmployed`      | `boolean` | Показывать вопросы про выгорание (BAT-4) |
+| Поле              | Тип       | Описание                                                            |
+|-------------------|-----------|---------------------------------------------------------------------|
+| `checkupsEnabled` | `boolean` | Показывать чекапы перед тренировкой                                 |
+| `isEmployed`      | `boolean` | Занятость из профиля; на вопросы BAT-4 больше не влияет — они показываются всем |
 
 ### PUT /checkup/settings
 
@@ -1071,8 +1079,8 @@ curl -X GET "https://meingym.online/api/mobile/v1/records?since=2026-07-01T00:00
       "trainingId": 100,
       "sleep": 4,
       "nutrition": 3,
-      "preWorkout": 5,
-      "stress": 2,
+      "preWorkoutTaken": true,
+      "stressPresent": false,
       "burnoutExhaustion": 3,
       "burnoutDistance": 2,
       "burnoutCognitive": 4,
@@ -1103,8 +1111,8 @@ curl -X GET "https://meingym.online/api/mobile/v1/records?since=2026-07-01T00:00
   "trainingId": 100,
   "sleep": 4,
   "nutrition": 3,
-  "preWorkout": 5,
-  "stress": 2,
+  "preWorkoutTaken": true,
+  "stressPresent": false,
   "burnoutExhaustion": 3,
   "burnoutDistance": 2,
   "burnoutCognitive": 4,
@@ -1118,8 +1126,8 @@ curl -X GET "https://meingym.online/api/mobile/v1/records?since=2026-07-01T00:00
 | `trainingId`        | int (>0)                                    | да           | ID тренировки                 |
 | `sleep`             | int (1–5)                                   | да           | Качество сна                  |
 | `nutrition`         | int (1–5)                                   | да           | Качество питания              |
-| `preWorkout`        | int (1–5)                                   | да           | Предтренировочное состояние   |
-| `stress`            | int (1–5)                                   | да           | Уровень стресса               |
+| `preWorkoutTaken`   | `boolean` \| null                           | нет          | Принял предтрен; `null` — не отвечал |
+| `stressPresent`     | `boolean` \| null                           | нет          | Стресс есть; `null` — не отвечал     |
 | `burnoutExhaustion` | int (1–5) \| null                           | нет          | BAT-4: ментальное истощение   |
 | `burnoutDistance`   | int (1–5) \| null                           | нет          | BAT-4: дистанция              |
 | `burnoutCognitive`  | int (1–5) \| null                           | нет          | BAT-4: когнитивное снижение   |
@@ -1136,6 +1144,7 @@ curl -X GET "https://meingym.online/api/mobile/v1/records?since=2026-07-01T00:00
 | 401    | `{ "error": "Invalid or expired token" }`                  | Токен невалиден или истёк           |
 | 400    | `{ "error": "trainingId must be a positive integer" }`     | `trainingId` не положительное целое |
 | 400    | `{ "error": "sleep must be an integer between 1 and 5" }`  | Значение вне диапазона 1–5          |
+| 400    | `{ "error": "preWorkoutTaken must be a boolean or null" }`  | Переключатель передан не булем      |
 | 404    | `{ "error": "Checkup not found" }`                         | Чекап не найден                     |
 | 500    | `{ "error": "Internal server error" }`                     | Внутренняя ошибка сервера           |
 

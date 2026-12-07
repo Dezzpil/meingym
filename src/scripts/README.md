@@ -14,6 +14,9 @@ npm run collect-exercise-time
 npm run mobile-auth-test <email>
 npm run split-shared-approach-groups
 npm run cleanup-orphan-approach-groups
+npm run update-digests
+npm run update-checkup-flags
+npm run create-mcp-token <email>
 ```
 
 Скрипты работы с группами подходов по умолчанию только печатают план и ничего не пишут в БД — изменения применяются флагом `--apply`.
@@ -57,6 +60,43 @@ npm run cleanup-orphan-approach-groups -- --apply
 ### update-personal-records.ts
 
 Полный пересчёт `PersonalRecord` для всех пользователей: тренировки идут от самых ранних к последним по `completedAt`, считаются рекорды за всё время и внутри тренировочных периодов. Идемпотентен — существующие записи удаляются и создаются заново, поэтому полезен после правки или удаления прошлых тренировок.
+
+## Чекапы
+
+### update-checkup-flags.ts
+
+Переводит старые шкалы 1–5 в переключатели: `preWorkout` → `preWorkoutTaken`, `stress` → `stressPresent` (порог — 4 и выше, см. `legacyWellbeingToFlag` в `src/core/checkup.ts`). Заполняются только пустые флаги, поэтому уже сохранённые ответы не перезаписываются и прогон можно повторять. Нужен после миграции `20261207100000_add_checkup_flags`, чтобы история не выглядела как «никто не отвечал».
+
+```bash
+npm run update-checkup-flags              # план: какие значения получат первые 20 записей
+npm run update-checkup-flags -- --apply   # записать
+```
+
+После применения стоит пересобрать дайджесты (`npm run update-digests`): в сохранённых payload за прошлые недели ещё лежат `avgPreWorkout`/`avgStress` вместо долей.
+
+## Еженедельные дайджесты
+
+### update-digests.ts
+
+Backfill еженедельных дайджестов `WeeklyDigest` за N прошлых недель (по умолчанию 12) для всех пользователей, у которых в этом диапазоне были тренировки. Неделя приводится к понедельнику 00:00 локально, payload собирается `buildWeeklyDigestPayload` (`src/core/digest.ts`) из тренировок, `TrainingMuscleLoad`, `Checkup`, `PersonalRecord` и болезненности. Идемпотентен: запись идёт через upsert по `(userId, weekStart)`, поэтому прогон можно повторять после правок тренировок. Тот же расчёт каждую неделю делает воркер (`src/jobs/processors/digest.ts`).
+
+```bash
+npm run update-digests                        # план: список недель и пользователей, без записи
+npm run update-digests -- --apply             # пересчитать и записать 12 недель
+npm run update-digests -- --weeks=4 --apply   # за четыре недели
+```
+
+## Токены MCP
+
+### create-mcp-token.ts
+
+Выпускает персональный токен доступа к MCP-серверу (`/api/mcp`) для пользователя по email. Полный токен печатается один раз — в базе остаётся только sha256-хэш. Права: `read` всегда, `write` — по флагу. Нужен, чтобы получить первый токен без браузера; дальше токены выпускаются и отзываются на странице `/mcp-tokens`.
+
+```bash
+npm run create-mcp-token -- user@example.com                          # read, 90 дней
+npm run create-mcp-token -- user@example.com --name "Qoder" --write   # read + write, 90 дней
+npm run create-mcp-token -- user@example.com --name "Скрипт" --never   # бессрочный
+```
 
 ## Данные пользователей
 

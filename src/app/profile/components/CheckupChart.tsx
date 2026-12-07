@@ -17,14 +17,21 @@ type CheckupData = {
   createdAt: Date;
   sleep: number;
   nutrition: number;
-  preWorkout: number;
-  stress: number;
+  preWorkoutTaken: boolean | null;
+  stressPresent: boolean | null;
   burnoutScore: number | null;
 };
 
 type Props = {
   checkups: CheckupData[];
 };
+
+// Флаги «да/нет» рисуются ступенькой 0/1 на той же оси, что и шкалы 1–5;
+// пропущенный ответ остаётся разрывом, а не нулём.
+function flagToAxis(value: boolean | null): number | null {
+  if (value === null) return null;
+  return value ? 1 : 0;
+}
 
 export function CheckupChart({ checkups }: Props) {
   const data = checkups
@@ -34,8 +41,8 @@ export function CheckupChart({ checkups }: Props) {
       key: moment(c.createdAt).format(DateFormat),
       sleep: c.sleep,
       nutrition: c.nutrition,
-      preWorkout: c.preWorkout,
-      stress: c.stress,
+      preWorkoutTaken: flagToAxis(c.preWorkoutTaken),
+      stressPresent: flagToAxis(c.stressPresent),
       burnout: c.burnoutScore,
     }));
 
@@ -59,12 +66,7 @@ export function CheckupChart({ checkups }: Props) {
           <Tooltip />
           <Legend />
 
-          <Line
-            type="monotone"
-            dataKey="sleep"
-            stroke="#8884d8"
-            name="Сон"
-          />
+          <Line type="monotone" dataKey="sleep" stroke="#8884d8" name="Сон" />
           <Line
             type="monotone"
             dataKey="nutrition"
@@ -72,14 +74,14 @@ export function CheckupChart({ checkups }: Props) {
             name="Питание"
           />
           <Line
-            type="monotone"
-            dataKey="preWorkout"
+            type="stepAfter"
+            dataKey="preWorkoutTaken"
             stroke="#ffc658"
-            name="Предтреник"
+            name="Предтрен"
           />
           <Line
-            type="monotone"
-            dataKey="stress"
+            type="stepAfter"
+            dataKey="stressPresent"
             stroke="#ff7c7c"
             name="Стресс"
           />

@@ -1,6 +1,7 @@
 import { prisma } from "@/tools/db";
 import { getCurrentUserId } from "@/tools/auth";
 import { CheckupForm } from "@/app/checkup/components/CheckupForm";
+import { daysSinceLastTraining } from "@/core/checkup";
 import moment from "moment";
 
 type Props = {
@@ -22,7 +23,7 @@ export async function CheckupPanel({
   const userId = await getCurrentUserId();
   const userInfo = await prisma.userInfo.findFirst({
     where: { userId },
-    select: { checkupsEnabled: true, isEmployed: true },
+    select: { checkupsEnabled: true },
   });
 
   if (!userInfo?.checkupsEnabled) return null;
@@ -33,7 +34,16 @@ export async function CheckupPanel({
 
   if (existingCheckup) return null;
 
+  const lastTraining = await prisma.training.findFirst({
+    where: { userId, completedAt: { not: null }, id: { not: trainingId } },
+    orderBy: { completedAt: "desc" },
+    select: { completedAt: true },
+  });
+
   return (
-    <CheckupForm trainingId={trainingId} isEmployed={userInfo.isEmployed} />
+    <CheckupForm
+      trainingId={trainingId}
+      daysSinceLastTraining={daysSinceLastTraining([lastTraining?.completedAt])}
+    />
   );
 }
