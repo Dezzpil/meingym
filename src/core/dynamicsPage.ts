@@ -1,5 +1,11 @@
 import type { Training, TrainingPeriod, PersonalRecord, TrainingMuscleLoad } from "@prisma/client";
 import moment from "moment";
+import {
+  DEFAULT_RECOVERY_WINDOW_HOURS,
+  findRecoveryConflicts,
+  recoveryConflictKey,
+  recoveryConflictKeys,
+} from "@/core/detectors/recovery";
 
 export type TrainingWithDynamics = Pick<
   Training,
@@ -40,7 +46,7 @@ export type LikeForLikeComparison = {
   daysBetween: number | null;
 };
 
-const RECOVERY_WINDOW_HOURS = 72;
+const RECOVERY_WINDOW_HOURS = DEFAULT_RECOVERY_WINDOW_HOURS;
 
 export function computeProcessLine(
   trainings: TrainingWithDynamics[],
@@ -135,6 +141,13 @@ export function computeHeatmap(
     new Set(muscleGroupLoads.map((l) => l.muscleGroupId)),
   );
 
+  // Конфликты восстановления считаются один раз на все ячейки, а не внутри цикла
+  const conflictKeys = recoveryConflictKeys(
+    findRecoveryConflicts(sorted, muscleGroupLoads, {
+      windowHours: RECOVERY_WINDOW_HOURS,
+    }),
+  );
+
   const cells: HeatmapCell[] = [];
 
   for (const mgId of muscleGroupIds) {
@@ -159,23 +172,8 @@ export function computeHeatmap(
           executedLoad += l.executedLoad;
         }
 
-        // Проверка окна восстановления: если предыдущая тренировка на эту группу была < 72 часов назад
-        const prevTrainingOnGroup = sorted.find(
-          (prev) =>
-            prev.id !== t.id &&
-            new Date(prev.plannedTo) < new Date(t.plannedTo) &&
-            muscleGroupLoads.some(
-              (l) => l.trainingId === prev.id && l.muscleGroupId === mgId,
-            ),
-        );
-        if (prevTrainingOnGroup) {
-          const hoursBetween = moment(t.plannedTo).diff(
-            prevTrainingOnGroup.plannedTo,
-            "hours",
-          );
-          if (hoursBetween < RECOVERY_WINDOW_HOURS) {
-            hasRecoveryConflict = true;
-          }
+        if (conflictKeys.has(recoveryConflictKey(t.id, mgId))) {
+          hasRecoveryConflict = true;
         }
       }
 

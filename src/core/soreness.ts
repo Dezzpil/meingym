@@ -1,6 +1,9 @@
 import { prisma } from "@/tools/db";
 import { getCurrentDayBorders } from "@/tools/dates";
-import { SorenessIntensity } from "@prisma/client";
+import {
+  DEFAULT_UNDERLOADED_WINDOW,
+  detectUnderLoadedMuscles,
+} from "@/core/detectors/underloaded";
 
 export type TrainingAwaitingSoreness = {
   id: number;
@@ -100,8 +103,9 @@ export async function findTrainingAwaitingSoreness(
 export async function findUnderLoadedMuscles(
   userId: string,
   trainingId: number,
+  window: number = DEFAULT_UNDERLOADED_WINDOW,
 ): Promise<{ muscles: UnderLoadedMuscle[]; exercises: SuggestedExercise[] }> {
-  // Get last 5 completed trainings with soreness data (excluding current)
+  // Последние N завершённых тренировок с болезненностью (текущая исключена)
   const recentTrainings = await prisma.training.findMany({
     where: {
       userId,
@@ -110,7 +114,7 @@ export async function findUnderLoadedMuscles(
       MuscleSoreness: { isNot: null },
     },
     orderBy: { completedAt: "desc" },
-    take: 5,
+    take: Math.max(1, Math.floor(window)),
     include: {
       TrainingMuscleStat: {
         where: { OR: [{ asAgonyCnt: { gt: 0 } }, { asSynerCnt: { gt: 0 } }] },
@@ -130,51 +134,27 @@ export async function findUnderLoadedMuscles(
     return { muscles: [], exercises: [] };
   }
 
-  // Track per-muscle stats: how many times trained, how many times low soreness
-  const muscleStatsMap = new Map<
-    number,
-    {
-      muscleId: number;
-      muscleTitle: string;
-      groupTitle: string;
-      trainedCount: number;
-      lowSorenessCount: number;
-    }
-  >();
-
-  for (const training of recentTrainings) {
-    const sorenessEntries = new Map(
-      training.MuscleSoreness?.Entries.map((e) => [e.muscleId, e.intensity]) ??
-        [],
-    );
-
-    for (const stat of training.TrainingMuscleStat) {
-      const existing = muscleStatsMap.get(stat.muscleId);
-      const intensity = sorenessEntries.get(stat.muscleId) ?? SorenessIntensity.NONE;
-      const isLowSoreness =
-        intensity === SorenessIntensity.NONE ||
-        intensity === SorenessIntensity.LIGHT;
-
-      if (existing) {
-        existing.trainedCount++;
-        if (isLowSoreness) existing.lowSorenessCount++;
-      } else {
-        muscleStatsMap.set(stat.muscleId, {
-          muscleId: stat.muscleId,
-          muscleTitle: stat.Muscle.title,
-          groupTitle: stat.Muscle.Group.title,
-          trainedCount: 1,
-          lowSorenessCount: isLowSoreness ? 1 : 0,
-        });
-      }
-    }
-  }
-
-  // Filter: muscles trained in at least 2 trainings with >50% low soreness
-  const underLoaded = Array.from(muscleStatsMap.values())
-    .filter((m) => m.trainedCount >= 2 && m.lowSorenessCount / m.trainedCount > 0.5)
-    .sort((a, b) => b.lowSorenessCount / b.trainedCount - a.lowSorenessCount / a.trainedCount)
-    .slice(0, 5);
+  // Правило «тренировалась ≥ 2 раз и > 50% случаев болезненность NONE/LIGHT» —
+  // чистая функция, окно передаётся параметром
+  const underLoaded = detectUnderLoadedMuscles(
+    recentTrainings.map((training) => ({
+      trainingId: training.id,
+      completedAt: training.completedAt,
+      stats: training.TrainingMuscleStat.map((stat) => ({
+        muscleId: stat.muscleId,
+        asAgonyCnt: stat.asAgonyCnt,
+        asSynerCnt: stat.asSynerCnt,
+        muscleTitle: stat.Muscle.title,
+        groupTitle: stat.Muscle.Group.title,
+      })),
+      soreness:
+        training.MuscleSoreness?.Entries.map((entry) => ({
+          muscleId: entry.muscleId,
+          intensity: entry.intensity,
+        })) ?? [],
+    })),
+    { window },
+  );
 
   if (underLoaded.length === 0) {
     return { muscles: [], exercises: [] };

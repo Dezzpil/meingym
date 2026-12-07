@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { expect } from "chai";
-import { Purpose } from "@prisma/client";
+import { PersonalRecordType, Purpose, TrainingRating } from "@prisma/client";
 import {
   topMuscleGroups,
   resolveTrainingStatus,
@@ -8,7 +8,12 @@ import {
   sumTrainingVolume,
   formatTonnage,
   computeMuscleLoadBreakdown,
+  tallyRatings,
+  sumApproachSets,
+  summarizeWarmUp,
+  pickBestRecord,
   type MuscleLoadInput,
+  type RecordCandidate,
 } from "@/core/trainingSummary";
 
 describe("topMuscleGroups", () => {
@@ -38,7 +43,11 @@ describe("topMuscleGroups", () => {
 
   it("учитывает переданный лимит", () => {
     const counts = { Плечи: 5, Руки: 4, Грудь: 2 };
-    expect(topMuscleGroups(counts, 3)).to.deep.equal(["Плечи", "Руки", "Грудь"]);
+    expect(topMuscleGroups(counts, 3)).to.deep.equal([
+      "Плечи",
+      "Руки",
+      "Грудь",
+    ]);
     expect(topMuscleGroups(counts, 0)).to.deep.equal([]);
   });
 });
@@ -322,7 +331,9 @@ describe("computeMuscleLoadBreakdown", () => {
       load("Спина", 0, 10, 1),
     ];
     const a = computeMuscleLoadBreakdown(args, { executed: true });
-    const b = computeMuscleLoadBreakdown([...args].reverse(), { executed: true });
+    const b = computeMuscleLoadBreakdown([...args].reverse(), {
+      executed: true,
+    });
     expect(a.segments.map((s) => s.title)).to.deep.equal([
       "Грудь",
       "Руки",
@@ -338,5 +349,167 @@ describe("computeMuscleLoadBreakdown", () => {
     );
     expect(b.segments.map((s) => s.title)).to.deep.equal(["Плечи"]);
     expect(b.segments[0].share).to.be.closeTo(100, 0.001);
+  });
+});
+describe("tallyRatings", () => {
+  const ex = (
+    rating: TrainingRating,
+    done = true,
+  ): { rating: TrainingRating; completedAt: Date | null } => ({
+    rating,
+    completedAt: done ? new Date("2026-08-14T11:15:01.097Z") : null,
+  });
+
+  it("игнорирует невыполненные упражнения: оценка по умолчанию не результат", () => {
+    const tally = tallyRatings([
+      ex(TrainingRating.OK, false),
+      ex(TrainingRating.HARD),
+    ]);
+    expect(tally).to.deep.equal([{ rating: TrainingRating.HARD, cnt: 1 }]);
+  });
+
+  it("считает повторы и идёт по возрастанию тяжести", () => {
+    const tally = tallyRatings([
+      ex(TrainingRating.OK),
+      ex(TrainingRating.EASY),
+      ex(TrainingRating.IMPOSSIBLE),
+      ex(TrainingRating.OK),
+    ]);
+    expect(tally).to.deep.equal([
+      { rating: TrainingRating.EASY, cnt: 1 },
+      { rating: TrainingRating.OK, cnt: 2 },
+      { rating: TrainingRating.IMPOSSIBLE, cnt: 1 },
+    ]);
+  });
+
+  it("возвращает пустой массив, если ничего не выполнено", () => {
+    expect(tallyRatings([ex(TrainingRating.HARD, false)])).to.deep.equal([]);
+  });
+});
+
+describe("sumApproachSets", () => {
+  it("складывает количество подходов", () => {
+    expect(sumApproachSets([4, 3, 5])).to.equal(12);
+  });
+
+  it("не даёт отрицательного итога на пустом списке", () => {
+    expect(sumApproachSets([])).to.equal(0);
+  });
+});
+
+describe("summarizeWarmUp", () => {
+  const warmUp = (
+    over: Partial<{
+      estimatedTimeSec: number;
+      isSkipped: boolean;
+      completedAt: Date | null;
+      durationSec: number | null;
+    }> = {},
+  ) => ({
+    estimatedTimeSec: 300,
+    isSkipped: false,
+    completedAt: new Date("2026-08-04T18:06:00"),
+    durationSec: 360,
+    ...over,
+  });
+
+  it("нет записи о разминке — ничего не показываем", () => {
+    expect(summarizeWarmUp(null, { isDone: true })).to.equal(null);
+  });
+
+  it("пропущенная разминка важнее фактической длительности", () => {
+    expect(
+      summarizeWarmUp(warmUp({ isSkipped: true }), { isDone: true }),
+    ).to.deep.equal({ text: "пропущена", isSkipped: true, isPlanned: false });
+  });
+
+  it("округляет фактическую длительность до минут", () => {
+    expect(
+      summarizeWarmUp(warmUp({ durationSec: 354 }), { isDone: true })?.text,
+    ).to.equal("6 мин");
+  });
+
+  it("полминуты не превращаются в «0 мин»", () => {
+    expect(
+      summarizeWarmUp(warmUp({ durationSec: 40 }), { isDone: true })?.text,
+    ).to.equal("<1 мин");
+  });
+
+  it("для незавершённой тренировки показывает план", () => {
+    const summary = summarizeWarmUp(
+      warmUp({ durationSec: null, completedAt: null }),
+      { isDone: false },
+    );
+    expect(summary).to.deep.equal({
+      text: "~5 мин",
+      isSkipped: false,
+      isPlanned: true,
+    });
+  });
+
+  it("завершённая тренировка без фактического времени не врёт про план", () => {
+    expect(
+      summarizeWarmUp(warmUp({ durationSec: null, completedAt: null }), {
+        isDone: true,
+      }),
+    ).to.equal(null);
+  });
+});
+
+describe("pickBestRecord", () => {
+  const record = (over: Partial<RecordCandidate>): RecordCandidate => ({
+    id: 1,
+    type: PersonalRecordType.MAX_WEIGHT,
+    isAllTime: false,
+    value: 100,
+    reps: 5,
+    previousValue: 95,
+    ...over,
+  });
+
+  it("возвращает null, если рекордов нет", () => {
+    expect(pickBestRecord([])).to.equal(null);
+  });
+
+  it("не берёт рекорд без прежнего значения: прирост равен всему результату", () => {
+    expect(
+      pickBestRecord([record({ previousValue: null, isAllTime: false })]),
+    ).to.equal(null);
+    const best = pickBestRecord([
+      record({ id: 1, previousValue: null, isAllTime: true, value: 1820 }),
+      record({ id: 2, previousValue: 800, value: 820 }),
+    ]);
+    expect(best?.id).to.equal(2);
+  });
+
+  it("ставит достижения за всё время выше рекордов периода", () => {
+    const best = pickBestRecord([
+      record({ id: 1, isAllTime: false, value: 200, previousValue: 10 }),
+      record({ id: 2, isAllTime: true, value: 100, previousValue: 95 }),
+    ]);
+    expect(best?.id).to.equal(2);
+  });
+
+  it("среди равных по статусу берёт наибольший прирост", () => {
+    const best = pickBestRecord([
+      record({ id: 1, value: 120, previousValue: 119 }),
+      record({ id: 2, value: 100, previousValue: 90 }),
+    ]);
+    expect(best?.id).to.equal(2);
+  });
+
+  it("при равном приросте порядок стабилен независимо от порядка выборки", () => {
+    const a = [
+      record({ id: 1, type: PersonalRecordType.MAX_WEIGHT, value: 100 }),
+      record({
+        id: 2,
+        type: PersonalRecordType.MAX_VOLUME,
+        value: 100,
+      }),
+    ];
+    const forward = pickBestRecord(a);
+    const reverse = pickBestRecord([...a].reverse());
+    expect(forward?.id).to.equal(reverse?.id);
+    expect(forward?.type).to.equal(PersonalRecordType.MAX_WEIGHT);
   });
 });

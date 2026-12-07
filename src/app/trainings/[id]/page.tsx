@@ -49,75 +49,85 @@ export default async function TrainingPage({ params }: ItemPageParams) {
   ]);
 
   // Batch 2: запросы, зависящие от training и userId
-  const [originalTraining, userInfo, exercises, muscleStats, equipments, sorenessData, checkupData, threadTrainings] =
-    await Promise.all([
-      training.repeatedFromId
-        ? prisma.training.findUnique({
-            where: { id: training.repeatedFromId },
-            select: { id: true, plannedTo: true },
-          })
-        : Promise.resolve(null),
-      findUserInfo(userId),
-      prisma.trainingExercise.findMany({
-        where: { trainingId: id },
-        include: {
-          Action: true,
-          ApproachGroup: {
-            include: { Approaches: { orderBy: { priority: "asc" } } },
-          },
-          TrainingExerciseExecution: true,
-          Training: { select: { plannedTo: true, userId: true } },
+  const [
+    originalTraining,
+    userInfo,
+    exercises,
+    muscleStats,
+    equipments,
+    sorenessData,
+    checkupData,
+    threadTrainings,
+  ] = await Promise.all([
+    training.repeatedFromId
+      ? prisma.training.findUnique({
+          where: { id: training.repeatedFromId },
+          select: { id: true, plannedTo: true },
+        })
+      : Promise.resolve(null),
+    findUserInfo(userId),
+    prisma.trainingExercise.findMany({
+      where: { trainingId: id },
+      include: {
+        Action: true,
+        ApproachGroup: {
+          include: { Approaches: { orderBy: { priority: "asc" } } },
         },
-        orderBy: { priority: "asc" },
-      }),
-      fetchTrainingMuscleStats(training.id),
-      prisma.equipment.findMany({
-        where: { userId },
-        orderBy: { createdAt: "desc" },
-        include: { Rigs: true, Requires: true },
-      }),
-      training.completedAt
-        ? prisma.muscleSoreness.findUnique({
-            where: { trainingId: training.id },
-            include: {
-              Entries: {
-                include: {
-                  Muscle: { select: { title: true, Group: { select: { title: true } } } },
+        TrainingExerciseExecution: true,
+        Training: { select: { plannedTo: true, userId: true } },
+      },
+      orderBy: { priority: "asc" },
+    }),
+    fetchTrainingMuscleStats(training.id),
+    prisma.equipment.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      include: { Rigs: true, Requires: true },
+    }),
+    training.completedAt
+      ? prisma.muscleSoreness.findUnique({
+          where: { trainingId: training.id },
+          include: {
+            Entries: {
+              include: {
+                Muscle: {
+                  select: { title: true, Group: { select: { title: true } } },
                 },
               },
             },
-          })
-        : Promise.resolve(null),
-      training.completedAt
-        ? prisma.checkup.findUnique({
-            where: { trainingId: id },
-            select: {
-              sleep: true,
-              nutrition: true,
-              preWorkout: true,
-              stress: true,
-              burnoutScore: true,
-              difficultyChoice: true,
-            },
-          })
-        : Promise.resolve(null),
-      training.muscleSignature
-        ? prisma.training.findMany({
-            where: {
-              userId: training.userId,
-              muscleSignature: training.muscleSignature,
-              difficultyScore: { gt: 0 },
-            },
-            select: {
-              id: true,
-              difficultyScore: true,
-              muscleSignature: true,
-              plannedTo: true,
-            },
-            orderBy: { plannedTo: "asc" },
-          })
-        : Promise.resolve([]),
-    ]);
+          },
+        })
+      : Promise.resolve(null),
+    training.completedAt
+      ? prisma.checkup.findUnique({
+          where: { trainingId: id },
+          select: {
+            sleep: true,
+            nutrition: true,
+            preWorkoutTaken: true,
+            stressPresent: true,
+            burnoutScore: true,
+            difficultyChoice: true,
+          },
+        })
+      : Promise.resolve(null),
+    training.muscleSignature
+      ? prisma.training.findMany({
+          where: {
+            userId: training.userId,
+            muscleSignature: training.muscleSignature,
+            difficultyScore: { gt: 0 },
+          },
+          select: {
+            id: true,
+            difficultyScore: true,
+            muscleSignature: true,
+            plannedTo: true,
+          },
+          orderBy: { plannedTo: "asc" },
+        })
+      : Promise.resolve([]),
+  ]);
 
   const dynamics = computeTrainingDynamics(training, threadTrainings);
 
@@ -295,8 +305,8 @@ export default async function TrainingPage({ params }: ItemPageParams) {
           checkup={{
             sleep: checkupData.sleep,
             nutrition: checkupData.nutrition,
-            preWorkout: checkupData.preWorkout,
-            stress: checkupData.stress,
+            preWorkoutTaken: checkupData.preWorkoutTaken,
+            stressPresent: checkupData.stressPresent,
             burnoutScore: checkupData.burnoutScore,
             difficultyChoice: checkupData.difficultyChoice,
           }}

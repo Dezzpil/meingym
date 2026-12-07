@@ -39,7 +39,7 @@ export default async function TrainingsPage({ searchParams }: PageParams) {
   const dynamicsStartDate = new Date(year, month - 4, 1);
 
   const groups = await getCachedMuscleGroups();
-  
+
   // Тренировки для отображения (с фильтрами)
   const trainings = await prisma.training.findMany({
     where: {
@@ -63,8 +63,11 @@ export default async function TrainingsPage({ searchParams }: PageParams) {
         select: {
           id: true,
           purpose: true,
+          rating: true,
+          completedAt: true,
           liftedSum: true,
           liftedCountTotal: true,
+          ApproachGroup: { select: { count: true } },
           Action: {
             select: {
               title: true,
@@ -91,7 +94,36 @@ export default async function TrainingsPage({ searchParams }: PageParams) {
           MuscleGroup: { select: { title: true } },
         },
       },
-      PersonalRecords: { select: { id: true } },
+      Checkup: {
+        select: {
+          sleep: true,
+          nutrition: true,
+          preWorkoutTaken: true,
+          stressPresent: true,
+          burnoutScore: true,
+          difficultyChoice: true,
+        },
+      },
+      WarmUp: {
+        select: {
+          estimatedTimeSec: true,
+          isSkipped: true,
+          completedAt: true,
+          durationSec: true,
+        },
+      },
+      PersonalRecords: {
+        select: {
+          id: true,
+          type: true,
+          isAllTime: true,
+          value: true,
+          reps: true,
+          previousValue: true,
+          Action: { select: { title: true } },
+        },
+        orderBy: [{ achievedAt: "asc" }, { id: "asc" }],
+      },
     },
     orderBy: { plannedTo: "desc" },
   });
@@ -136,91 +168,109 @@ export default async function TrainingsPage({ searchParams }: PageParams) {
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 mb-0">Тренировки</h1>
-        <Link href="/trainings/dynamics" className="btn btn-outline-primary btn-sm">
-          Динамика →
-        </Link>
-      </div>
-      <div className="mb-3 hstack gap-5">
-        <form
-          method="GET"
-          className="row row-cols-lg-auto g-3 align-items-center"
-        >
-          <input type="hidden" name="month" value={month} />
-          <input type="hidden" name="year" value={year} />
-          <div className="col-12">
-            <select
-              name="group"
-              className="form-select"
-              defaultValue={groupId ? groupId : undefined}
-            >
-              <option value="">&mdash;</option>
-              {groups.map((g) => (
-                <option value={g.id} key={g.id}>
-                  {g.title}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="col-12">
-            <input
-              type="text"
-              className="form-control"
-              name="q"
-              defaultValue={q ? q : ""}
-            />
-          </div>
-          <div className="col-12 hstack gap-3">
-            <button type="submit" className="btn btn-primary">
-              Найти
-            </button>
-          </div>
-        </form>
-      </div>
-      <div className="mb-5">
-        <TrainingsPicker trainings={trainings} />
-      </div>
-      {trainings.length ? (
-        trainings.map((t) => (
-          <TrainingListCard
-            training={t}
-            key={t.id}
-            muscleGroupsCounts={
-              groupsToTrainingsMap.get(t.id) as MuscleGroupTitleToExercisesCnt
-            }
-            dynamics={dynamicsMap.get(t.id)}
-            now={now}
-          />
-        ))
-      ) : isFiltered ? (
-        <p className="mb-3 text-muted text-center">
-          В этом месяце тренировки по указанному фильтру не найдены
-        </p>
-      ) : isPastMonth ? (
-        <p className="mb-3 text-muted text-center">
-          К сожалению, в этом месяце Вы совсем не тренировались :(
-        </p>
-      ) : isCurrentMonth ? (
-        <div className="text-center py-5 bg-light rounded-3 border">
-          <div className="mb-3 text-secondary opacity-50">
-            <BiCalendarPlus size={48} />
-          </div>
-          <h4 className="fw-bold">В этом месяце пока затишье</h4>
-          <p className="text-muted mb-4">
-            Лучшее время для тренировки — сейчас!
-          </p>
-          <div className="d-flex justify-content-center">
-            <TrainingCreateForm />
-          </div>
+      <div className="trainings-page">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h1 className="h3 mb-0">Тренировки</h1>
+          <Link
+            href="/trainings/dynamics"
+            className="btn btn-outline-secondary trainings-dynamics-link"
+          >
+            Динамика →
+          </Link>
         </div>
-      ) : (
-        <p className="mb-3 text-muted text-center">
-          <span className="fw-bold">В здором теле - здоровый дух!</span>
-          <br />
-          <span>С надеждой смотрим в будущее!</span>
-        </p>
-      )}
+        <div className="trainings-layout">
+          <aside
+            className="trainings-sidebar"
+            aria-label="Поиск и календарь тренировок"
+          >
+            <form method="GET" className="trainings-filters mb-3" role="search">
+              <input type="hidden" name="month" value={month} />
+              <input type="hidden" name="year" value={year} />
+              <label htmlFor="training-group" className="visually-hidden">
+                Группа мышц
+              </label>
+              <select
+                id="training-group"
+                name="group"
+                className="form-select"
+                defaultValue={groupId ?? ""}
+              >
+                <option value="">Все группы мышц</option>
+                {groups.map((g) => (
+                  <option value={g.id} key={g.id}>
+                    {g.title}
+                  </option>
+                ))}
+              </select>
+              <div className="d-flex gap-2 trainings-search">
+                <label htmlFor="training-query" className="visually-hidden">
+                  Поиск по комментарию
+                </label>
+                <input
+                  id="training-query"
+                  type="search"
+                  className="form-control"
+                  name="q"
+                  placeholder="Поиск по комментарию"
+                  defaultValue={q ?? ""}
+                />
+                <button type="submit" className="btn btn-primary">
+                  Найти
+                </button>
+              </div>
+            </form>
+            <div className="trainings-calendar">
+              <TrainingsPicker trainings={trainings} />
+            </div>
+          </aside>
+          <section className="trainings-results" aria-label="Список тренировок">
+            {trainings.length ? (
+              <ul className="list-group">
+                {trainings.map((t) => (
+                  <TrainingListCard
+                    training={t}
+                    key={t.id}
+                    muscleGroupsCounts={
+                      groupsToTrainingsMap.get(
+                        t.id,
+                      ) as MuscleGroupTitleToExercisesCnt
+                    }
+                    dynamics={dynamicsMap.get(t.id)}
+                    now={now}
+                  />
+                ))}
+              </ul>
+            ) : isFiltered ? (
+              <p className="mb-3 text-muted text-center">
+                В этом месяце тренировки по указанному фильтру не найдены
+              </p>
+            ) : isPastMonth ? (
+              <p className="mb-3 text-muted text-center">
+                К сожалению, в этом месяце Вы совсем не тренировались :(
+              </p>
+            ) : isCurrentMonth ? (
+              <div className="text-center py-5 bg-light rounded-3 border">
+                <div className="mb-3 text-secondary opacity-50">
+                  <BiCalendarPlus size={48} />
+                </div>
+                <h4 className="fw-bold">В этом месяце пока затишье</h4>
+                <p className="text-muted mb-4">
+                  Лучшее время для тренировки — сейчас!
+                </p>
+                <div className="d-flex justify-content-center">
+                  <TrainingCreateForm />
+                </div>
+              </div>
+            ) : (
+              <p className="mb-3 text-muted text-center">
+                <span className="fw-bold">В здором теле - здоровый дух!</span>
+                <br />
+                <span>С надеждой смотрим в будущее!</span>
+              </p>
+            )}
+          </section>
+        </div>
+      </div>
     </>
   );
 }
