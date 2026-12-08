@@ -947,3 +947,459 @@ body {
   outline: 2px solid #6c757d;
   outline-offset: 2px;
 }
+
+/***** Страница подключения MCP-клиента *****/
+
+/* Разделы-шаги: заголовок с номером, пояснение и содержимое */
+.mcp-region + .mcp-region {
+  border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.mcp-region-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.mcp-region-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background-color: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mcp-region-note {
+  margin: 0 0 1rem;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+}
+
+/* Факты об эндпоинте: метка и значение в две колонки, как в карточке тренировки */
+.mcp-facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.mcp-fact-row {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 1rem;
+  padding-block: 0.4rem;
+  font-size: 0.875rem;
+}
+
+.mcp-fact-row + .mcp-fact-row {
+  border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.mcp-fact-row dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+}
+
+.mcp-fact-row dd {
+  margin: 0;
+  min-width: 0;
+}
+
+/* Сниппет: подпись, язык, кнопка копирования и сам код */
+.mcp-snippet {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background-color: var(--bs-body-bg);
+  overflow: hidden;
+}
+
+.mcp-snippet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--bs-tertiary-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.mcp-snippet-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.mcp-snippet-lang {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-sm);
+  background-color: var(--bs-body-bg);
+  font-family: var(--bs-font-monospace);
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+}
+
+.mcp-snippet pre {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  background-color: var(--bs-body-bg);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.mcp-snippet pre code {
+  white-space: pre;
+}
+
+.mcp-guide-nav .nav-link {
+  cursor: pointer;
+  transition:
+    color 0.12s ease-in-out, background-color 0.12s ease-in-out;
+}
+
+.mcp-guide-nav .nav-link:hover:not(.active) {
+  background-color: var(--bs-tertiary-bg);
+}
+
+.mcp-guide-nav .nav-link:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+/* Подписи смысловых блоков внутри карточки клиента */
+.mcp-section-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+}
+
+.mcp-check-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.mcp-check-list li {
+  position: relative;
+  margin-bottom: 0.35rem;
+  padding-left: 1.25rem;
+}
+
+.mcp-check-list li::before {
+  content: "\2713";
+  position: absolute;
+  left: 0;
+  font-weight: 600;
+  color: var(--bs-success-text-emphasis);
+}
+
+.mcp-note-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.mcp-note-list li {
+  position: relative;
+  margin-bottom: 0.4rem;
+  padding-left: 1rem;
+}
+
+.mcp-note-list li:last-child {
+  margin-bottom: 0;
+}
+
+.mcp-note-list li::before {
+  content: "\2014";
+  position: absolute;
+  left: 0;
+  color: var(--bs-secondary-color);
+}
+
+.mcp-guide-notes {
+  padding: 0.875rem 1rem;
+  background-color: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.mcp-table thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+}
+
+@media (max-width: 575.98px) {
+  .mcp-fact-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mcp-guide-nav .nav-link {
+    transition: none;
+  }
+}
+
+/***** План тренировок *****/
+
+.plan-page {
+  max-width: 90rem;
+}
+
+/* факты плана и цели верстаются от ширины контейнера, а не окна:
+   карточка может стоять рядом с сайдбаром на любом экране */
+.plan-summary,
+.plan-target {
+  container-type: inline-size;
+}
+
+.plan-facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.plan-fact-row {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 1rem;
+  padding-block: 0.4rem;
+  font-size: 0.875rem;
+}
+
+.plan-fact-row + .plan-fact-row {
+  border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.plan-fact-row dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+}
+
+.plan-fact-row dd {
+  margin: 0;
+  min-width: 0;
+}
+
+@container (max-width: 30rem) {
+  .plan-fact-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.15rem;
+  }
+}
+
+/* переключатель планов: подпись и статус в столбик, длинная цель обрезается */
+.plan-switcher-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  max-width: 20rem;
+  border: 1px solid var(--bs-border-color);
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+
+.plan-switcher-link:hover {
+  background-color: var(--bs-tertiary-bg);
+}
+
+.plan-switcher-link.active {
+  border-color: var(--bs-secondary-color);
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+}
+
+/***** Цели плана: шкала факта против ожидания *****/
+
+.plan-targets {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.plan-target {
+  padding: 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+/* ячейки вместо сплошной полосы: ширину полосы пришлось бы задавать inline-стилем */
+.plan-meter {
+  display: flex;
+  margin-block: 0.75rem 1.25rem;
+}
+
+.plan-meter-cell {
+  position: relative;
+  flex: 1 1 0;
+  height: 0.5rem;
+  background-color: var(--bs-tertiary-bg);
+}
+
+.plan-meter-cell + .plan-meter-cell {
+  margin-left: 2px;
+}
+
+.plan-meter-cell:first-child {
+  border-start-start-radius: 0.25rem;
+  border-end-start-radius: 0.25rem;
+}
+
+.plan-meter-cell:last-child {
+  border-start-end-radius: 0.25rem;
+  border-end-end-radius: 0.25rem;
+}
+
+.plan-meter-cell-filled {
+  background-color: #6c757d;
+}
+
+.plan-meter-tone-success .plan-meter-cell-filled {
+  background-color: #4e9a2e;
+}
+
+.plan-meter-tone-warning .plan-meter-cell-filled {
+  background-color: #f0ad4e;
+}
+
+/* отметка ожидания на текущую неделю */
+.plan-meter-cell-expected::after {
+  content: "\25B2";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.6rem;
+  line-height: 1.2;
+  color: var(--bs-secondary-color);
+}
+
+/***** Сигналы плана *****/
+
+.plan-signals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.plan-signal {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-inline-start-width: 3px;
+  border-radius: var(--bs-border-radius);
+  font-size: 0.875rem;
+}
+
+.plan-signal-icon {
+  flex: none;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.plan-signal-info {
+  border-inline-start-color: var(--bs-secondary-color);
+}
+
+.plan-signal-warn {
+  border-color: var(--bs-warning-border-subtle);
+  border-inline-start-color: var(--bs-warning);
+  background-color: var(--bs-warning-bg-subtle);
+}
+
+.plan-signal-critical {
+  border-color: var(--bs-danger-border-subtle);
+  border-inline-start-color: var(--bs-danger);
+  background-color: var(--bs-danger-bg-subtle);
+}
+
+.plan-signal-critical .plan-signal-icon {
+  color: var(--bs-danger-text-emphasis);
+}
+
+.plan-signal-warn .plan-signal-icon {
+  color: var(--bs-warning-text-emphasis);
+}
+
+/***** Расписание плана *****/
+
+.plan-table thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+}
+
+.plan-slot-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.plan-slot-card {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.plan-slot-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.plan-slot-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.plan-slot-date {
+  width: auto;
+  max-width: 10.5rem;
+}
+
+/* на сенсорных ширинах (ниже xl) контролы плана трогают пальцем — держим 44px,
+   как у контролов фильтров тренировок; на десктопе строки расписания компактнее */
+@media (max-width: 1199.98px) {
+  .plan-page .btn,
+  .plan-page .form-control {
+    min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .plan-slot-actions {
+    align-items: stretch;
+  }
+}
+

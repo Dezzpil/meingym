@@ -153,6 +153,32 @@ Score растёт с ростом веса и объёма. Сравниват�
   \`durationStepSec\` / \`durationMaxSec\` — шаг и потолок секунд для упражнений на длительность;
   \`resetMultiplier\` — множитель отката при достижении потолка.
 
+## План тренировок (TrainingPlan)
+
+- **План** — цель текстом (\`goalText\`), измеримые таргеты, шаблоны тренировок и расписание слотов
+  внутри периода. Статусы: \`DRAFT\` — черновик, \`ACTIVE\` — активен (в периоде один активный план),
+  \`ARCHIVED\` — в архиве. План привязан к периоду: когда период закрывается, план уходит в архив.
+- **Шаблон (PlanTemplate)** — состав упражнений с целями (\`purpose\`) и порядком (\`priority\`).
+  Веса в шаблоне не хранятся: подходы подставляются из прогрессии в момент материализации слота.
+- **Слот (PlanSlot)** — конкретная дата тренировки в расписании. Статус слота: \`PLANNED\` — запланирован,
+  \`MATERIALIZED\` — из него создана тренировка, \`SKIPPED\` — пропуск по решению пользователя.
+  «Выполнено» не хранится: выполненность выводится из связанной тренировки, как и неявный пропуск
+  (дата прошла, тренировки нет). \`movedFrom\` — прежняя дата слота после переноса.
+- **Таргет (PlanTarget)** — измеримая цель: \`kind\`, \`baselineValue\` (значение на старте плана),
+  \`targetValue\`, \`unit\` и \`direction\` (\`UP\` — вырасти, \`DOWN\` — снизить). Виды:
+  \`EXERCISE_RESULT\`, \`EXERCISE_SCORE\`, \`BODY_WEIGHT\`, \`ADHERENCE\`, \`MUSCLE_LOAD\`, \`RECORD\`,
+  \`TRAINING_COUNT\`.
+- **baseline и ожидание**: \`expected\` — линейная интерполяция от baseline к target на текущую неделю плана;
+  \`progress\` — доля пути от baseline к target (может выходить за пределы 0…1). Статусы таргета:
+  \`achieved\` — цель достигнута, \`ahead\` — впереди графика, \`on_track\` — по графику (отклонение
+  в пределах 5% пути), \`behind\` — отстаём, \`no_data\` — факта нет.
+- **Сигналы (PlanSignal)** — предупреждения по плану: \`adherence_low\`, \`slots_missed\`, \`slots_moved\`,
+  \`targets_behind\`, \`plateau\`, \`recovery_conflicts\`, \`burnout_risk\`, \`underloaded_groups\`,
+  \`plan_ending\`. \`severity\`: \`info\`, \`warn\`, \`critical\`. Сигналы только подсказывают: пересмотр
+  плана делает агент, решение принимает человек — автоматической адаптации нет.
+- **Аудит опций прогрессии (PlanProgressionOptsChange)** — какие опции периода план перезаписал
+  при активации (\`before\` / \`after\`).
+
 ## Как читать числа
 
 - Ноль в фактической сложности и фактической нагрузке — это отсутствие данных, а не лёгкая тренировка.
@@ -319,9 +345,9 @@ export function registerResources(server: McpServer, ctx: McpAuthContext) {
         return {
           resources: rows.map((row) => ({
             uri: `meingym://exercises/${row.actionId}`,
-            name: row.Action.alias ?? row.Action.title,
+            name: row.Action.alias || row.Action.title,
             description: `Упражнение «${
-              row.Action.alias ?? row.Action.title
+              row.Action.alias || row.Action.title
             }»: мышцы по ролям, похожие упражнения, текущие подходы и последние выполнения.`,
             mimeType: "application/json",
           })),
@@ -580,7 +606,7 @@ export function registerResources(server: McpServer, ctx: McpAuthContext) {
                 },
                 similar: getSimilarActions(action).map((similar) => ({
                   id: similar.id,
-                  title: similar.alias ?? similar.title,
+                  title: similar.alias || similar.title,
                 })),
                 userApproachGroups: {
                   STRENGTH: mapGroup(action.ActionStrength),

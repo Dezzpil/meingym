@@ -31,3 +31,17 @@ export function formatShortDate(date: Date | string): string {
   const d = new Date(date);
   return `${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}, ${SHORT_WEEKDAYS[d.getDay()]}`;
 }
+
+// Даты, привязанные к UTC (слоты плана тренировок), нельзя показывать локально:
+// иначе время и день слота уедут на часовой пояс смотрящего.
+export function formatShortDateUtc(date: Date | string): string {
+  const d = new Date(date);
+  return `${d.getUTCDate()} ${SHORT_MONTHS[d.getUTCMonth()]}, ${SHORT_WEEKDAYS[d.getUTCDay()]}`;
+}
+
+export function formatUtcTime(date: Date | string): string {
+  const d = new Date(date);
+  const hours = String(d.getUTCHours()).padStart(2, "0");
+  const minutes = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${hours}:${minutes}`;
+}

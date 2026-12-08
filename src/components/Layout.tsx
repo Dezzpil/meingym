@@ -45,6 +45,11 @@ export function Layout({ children }: Props) {
               </Link>
             </li>
             <li className="list-inline-item">
+              <Link href={`/trainings/plan`} className="">
+                План
+              </Link>
+            </li>
+            <li className="list-inline-item">
               <Link href={`/records`} className="">
                 Рекорды
               </Link>

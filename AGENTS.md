@@ -32,6 +32,7 @@ npm run test:core         # тесты core-логики
 npm run test:mobile       # тесты мобильного API (запускается с --experimental-test-module-mocks)
 npm run test:mobile-auth  # тесты мобильной аутентификации
 npm run test:tools        # тесты общих хелперов (src/tools)
+npm run test:app          # рендер страниц приложения на подменённых данных (src/tests/app)
 
 npm run prisma:migrate    # миграции (dotenv подставляет .env.local)
 npm run workers           # воркеры фоновых задач (нужен запущенный Redis)

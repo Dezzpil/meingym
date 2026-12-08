@@ -9,7 +9,9 @@ import { registerSimulationTools } from "@/mcp/tools/read/simulation";
 import { registerDetectorTools } from "@/mcp/tools/read/detectors";
 import { registerWeeklyLoadTools } from "@/mcp/tools/read/weeklyLoad";
 import { registerDigestTools } from "@/mcp/tools/read/digest";
+import { registerPlanReadTools } from "@/mcp/tools/read/plans";
 import { registerWriteTools } from "@/mcp/tools/write";
+import { registerPlanWriteTools } from "@/mcp/tools/write/plans";
 import { registerResources } from "@/mcp/resources";
 import { registerPrompts } from "@/mcp/prompts";
 
@@ -25,6 +27,10 @@ export function createMcpServer(ctx: McpAuthContext): McpServer {
       instructions:
         "MeinGym — планирование и аналитика тренировок. Сначала читай данные инструментами чтения, " +
         "потом проверяй план через preview_training и validate_plan, и только затем записывай. " +
+        "План тренировок на период: create_plan → set_plan_templates → " +
+        "generate_plan_slots → preview_plan → activate_plan → materialize_plan_slots. " +
+        "Сверка плана с фактом — review_plan: пересмотр предлагает агент, решение принимает человек, " +
+        "автоматической адаптации нет. " +
         "Числа метрик описаны в ресурсе meingym://glossary.",
     },
   );
@@ -39,11 +45,15 @@ export function createMcpServer(ctx: McpAuthContext): McpServer {
   registerWeeklyLoadTools(server, ctx);
   registerDigestTools(server, ctx);
 
+  // План тренировок: список, карточка, симуляция и сверка с фактом
+  registerPlanReadTools(server, ctx);
+
   // Симуляция без записи в базу
   registerSimulationTools(server, ctx);
 
   // Запись — каждый инструмент сам проверяет scope write
   registerWriteTools(server, ctx);
+  registerPlanWriteTools(server, ctx);
 
   // Ресурсы: профиль, текущий период, глоссарий метрик, карточки упражнений
   registerResources(server, ctx);

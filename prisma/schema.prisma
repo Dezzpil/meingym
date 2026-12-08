@@ -66,6 +66,8 @@ model User {
   McpToken McpToken[]
 
   WeeklyDigest WeeklyDigest[]
+
+  TrainingPlans TrainingPlan[]
 }
 
 // Готовая сводка недели: собирается фоновой задачей, читается агентом и UI
@@ -245,6 +247,8 @@ model MuscleGroup {
   TrainingMuscleStat TrainingMuscleStat[]
 
   TrainingMuscleLoad TrainingMuscleLoad[]
+
+  PlanTargets PlanTarget[]
 }
 
 model MuscleGroupDesc {
@@ -381,6 +385,9 @@ model Action {
   PersonalRecords       PersonalRecord[]
 
   ExerciseImages ExerciseImage[]
+
+  PlanTargets            PlanTarget[]
+  PlanTemplateExercises PlanTemplateExercise[]
 
   // Similar exercises relationships
   SimilarTo   SimilarExercises[] @relation("SimilarToExercise")
@@ -542,6 +549,8 @@ model Training {
   Checkup Checkup?
 
   MuscleSoreness MuscleSoreness?
+
+  PlanSlot PlanSlot?
 
   @@unique([userId, externalId])
   @@index([userId, muscleSignature, plannedTo])
@@ -780,6 +789,9 @@ model TrainingPeriod {
   Trainings                     Training[]
   ProgressionStrategySimpleOpts ProgressionStrategySimpleOpts?
   PersonalRecords               PersonalRecord[]
+
+  Plans           TrainingPlan[]
+  PlanOptsChanges PlanProgressionOptsChange[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1028,4 +1040,175 @@ model MuscleSorenessEntry {
   intensity SorenessIntensity @default(NONE)
 
   @@unique([sorenessId, muscleId])
+}
+
+enum PlanStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum PlanSlotStatus {
+  PLANNED
+  MATERIALIZED
+  SKIPPED
+}
+
+enum PlanTargetKind {
+  EXERCISE_RESULT
+  EXERCISE_SCORE
+  BODY_WEIGHT
+  ADHERENCE
+  MUSCLE_LOAD
+  RECORD
+  TRAINING_COUNT
+}
+
+enum PlanTargetDirection {
+  UP
+  DOWN
+}
+
+// План тренировок внутри периода: цель, длительность, регулярность и расписание слотов.
+// Создаётся агентом через MCP или пользователем; тренировки материализуются из слотов.
+model TrainingPlan {
+  id Int @id @default(autoincrement())
+
+  userId String
+  User   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  periodId Int
+  Period   TrainingPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+
+  goalText String
+
+  // исходное намерение; endDate может уехать дальше после продления плана
+  durationWeeks Int
+  startDate     DateTime
+  endDate       DateTime
+
+  trainingsPerWeek Int
+  preferredDays    Int[]
+  preferredTime    String?
+
+  // опции прогрессии, которые план применяет к периоду при активации
+  progressionOpts Json?
+
+  status PlanStatus @default(DRAFT)
+
+  Targets     PlanTarget[]
+  Templates   PlanTemplate[]
+  Slots       PlanSlot[]
+  OptsChanges PlanProgressionOptsChange[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, periodId, status])
+}
+
+// Измеримая цель плана: факт сравнивается с линейным ожиданием от baseline к target.
+model PlanTarget {
+  id Int @id @default(autoincrement())
+
+  planId Int
+  Plan   TrainingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  kind PlanTargetKind
+
+  actionId Int?
+  Action   Action? @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  purpose Purpose?
+
+  muscleGroupId Int?
+  MuscleGroup   MuscleGroup? @relation(fields: [muscleGroupId], references: [id], onDelete: Cascade)
+
+  recordType PersonalRecordType?
+
+  baselineValue Float
+  targetValue   Float
+  unit          String
+  direction     PlanTargetDirection @default(UP)
+
+  createdAt DateTime @default(now())
+
+  @@index([planId])
+}
+
+// Шаблон тренировки плана: только состав упражнений. Веса приходят из прогрессии
+// в момент материализации слота — заранее записанные веса заморозили бы прогрессию.
+model PlanTemplate {
+  id Int @id @default(autoincrement())
+
+  planId Int
+  Plan   TrainingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  name  String
+  focus String?
+
+  Exercises PlanTemplateExercise[]
+  Slots     PlanSlot[]
+
+  @@unique([planId, name])
+}
+
+model PlanTemplateExercise {
+  id Int @id @default(autoincrement())
+
+  templateId Int
+  Template   PlanTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  actionId Int
+  Action   Action @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  purpose  Purpose
+  priority Int     @default(0)
+
+  @@unique([templateId, actionId])
+}
+
+// Слот расписания: дата и время тренировки. Статус «выполнено» не хранится —
+// он выводится из связанной тренировки, как и неявный пропуск.
+model PlanSlot {
+  id Int @id @default(autoincrement())
+
+  planId Int
+  Plan   TrainingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  templateId Int?
+  Template   PlanTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  plannedTo DateTime
+  movedFrom DateTime?
+
+  status PlanSlotStatus @default(PLANNED)
+
+  trainingId Int?      @unique
+  Training   Training? @relation(fields: [trainingId], references: [id], onDelete: SetNull)
+
+  note String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([planId, plannedTo])
+}
+
+// Аудит: какие опции прогрессии периода план перезаписал при активации.
+model PlanProgressionOptsChange {
+  id Int @id @default(autoincrement())
+
+  planId Int
+  Plan   TrainingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  periodId Int
+  Period   TrainingPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+
+  before Json
+  after  Json
+
+  changedAt DateTime @default(now())
+
+  @@index([planId, changedAt])
 }

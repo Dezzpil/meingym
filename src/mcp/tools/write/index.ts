@@ -157,7 +157,7 @@ function parseDate(value: string): Date | null {
 }
 
 /** Права → валидация → обработчик; исключения наружу не пробрасываются. */
-function writeTool<A extends z.ZodTypeAny>(
+export function writeTool<A extends z.ZodTypeAny>(
   ctx: McpAuthContext,
   schema: A,
   handler: (args: z.infer<A>) => Promise<CallToolResult>,

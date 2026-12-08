@@ -733,6 +733,8 @@ POST /api/mobile/v1/trainings/scores
 | `GET /api/mobile/v1/checkup`     | История чекапов с пагинацией               |
 | `GET /api/mobile/v1/checkup/:trainingId` | Чекап для конкретной тренировки      |
 | `POST /api/mobile/v1/checkup`    | Создать/обновить чекап                     |
+| `GET /api/mobile/v1/plan`        | Активный план тренировок                   |
+| `POST /api/mobile/v1/plan/slots/:slotId` | Действие над слотом плана (пропуск, перенос) |
 
 ---
 
@@ -747,6 +749,7 @@ src/tests/mobile/scores-route.test.ts      # POST /trainings/scores (валид�
 src/tests/mobile/scores.test.ts            # POST /trainings/scores (расчёт оценок)
 src/tests/mobile/records-route.test.ts     # GET /records (авторизация, валидация параметров)
 src/tests/mobile/records.test.ts           # GET /records (выборка, пагинация, маппинг)
+src/tests/mobile/plan.test.ts              # GET /plan и POST /plan/slots/:slotId (авторизация, валидация, коды)
 ```
 
 Запуск всех тестов мобильного API (требуется флаг экспериментального мокирования модулей):
@@ -1395,3 +1398,256 @@ curl -X GET "https://meingym.online/api/mobile/v1/records?since=2026-07-01T00:00
 | 400    | `{ "error": "since must be a valid ISO 8601 datetime" }`   | Невалидный формат даты                     |
 | 400    | `{ "error": "limit must be a positive integer up to 100" }`| `limit` вне диапазона                      |
 | 500    | `{ "error": "Internal server error" }`                     | Внутренняя ошибка сервера                  |
+
+---
+
+## План тренировок (Plan)
+
+Активный план пользователя: цель текстом, измеримые таргеты (факт против линейного ожидания),
+расписание слотов, статистика соблюдения и сигналы. Над слотом доступны два действия —
+отметить пропущенным и перенести на другую дату.
+
+### GET /plan
+
+Активный план пользователя. Если активного плана нет — `200` с `plan: null`, а не `404`.
+
+```
+GET /api/mobile/v1/plan
+```
+
+**Ответ (200), плана нет:**
+
+```json
+{
+  "plan": null,
+  "targets": [],
+  "slots": [],
+  "stats": null,
+  "signals": [],
+  "optsChanges": []
+}
+```
+
+**Ответ (200), план есть:**
+
+```json
+{
+  "plan": {
+    "id": 3,
+    "periodId": 11,
+    "goalText": "Жим лёжа 100 кг к концу плана",
+    "status": "ACTIVE",
+    "durationWeeks": 8,
+    "startDate": "2026-12-01T00:00:00.000Z",
+    "endDate": "2027-01-26T00:00:00.000Z",
+    "trainingsPerWeek": 3,
+    "preferredDays": [1, 3, 5],
+    "preferredTime": "18:00"
+  },
+  "targets": [
+    {
+      "id": 1,
+      "kind": "EXERCISE_RESULT",
+      "label": "Жим лёжа",
+      "unit": "кг",
+      "baselineValue": 80,
+      "targetValue": 100,
+      "direction": "UP",
+      "fact": 85,
+      "expected": 90,
+      "progress": 0.25,
+      "weekIndex": 2,
+      "status": "behind"
+    }
+  ],
+  "slots": [
+    {
+      "id": 42,
+      "plannedTo": "2026-12-20T18:00:00.000Z",
+      "movedFrom": null,
+      "status": "PLANNED",
+      "state": "planned",
+      "templateId": 7,
+      "templateName": "Силовая А",
+      "trainingId": null,
+      "note": null
+    }
+  ],
+  "stats": {
+    "total": 24,
+    "completed": 5,
+    "active": 1,
+    "planned": 16,
+    "missed": 1,
+    "skipped": 1,
+    "moved": 2,
+    "adherenceRate": 0.71
+  },
+  "signals": [
+    {
+      "code": "targets_behind",
+      "severity": "warn",
+      "message": "Отстаём от графика по целям: Жим лёжа",
+      "details": { "targets": ["Жим лёжа"] }
+    }
+  ],
+  "optsChanges": [
+    {
+      "changedAt": "2026-12-01T09:00:00.000Z",
+      "before": { "weightStep": 2 },
+      "after": { "weightStep": 2.5 }
+    }
+  ]
+}
+```
+
+#### plan
+
+| Поле                | Тип           | Описание                                                        |
+|---------------------|---------------|-----------------------------------------------------------------|
+| `id`                | int           | ID плана                                                        |
+| `periodId`          | int           | ID тренировочного периода                                       |
+| `goalText`          | string        | Цель плана текстом                                              |
+| `status`            | string        | `DRAFT` \| `ACTIVE` \| `ARCHIVED` (в этом эндпоинте — `ACTIVE`) |
+| `durationWeeks`     | int           | Исходная длительность плана в неделях                           |
+| `startDate`         | ISO 8601      | Начало плана                                                    |
+| `endDate`           | ISO 8601      | Конец плана; может уехать дальше после переноса слотов          |
+| `trainingsPerWeek`  | int           | Регулярность: 2, 3 или 4 тренировки в неделю                    |
+| `preferredDays`     | int[]         | Дни недели ISO (1 = понедельник); пустой массив — равномерная раскладка |
+| `preferredTime`     | string \| null | Удобное время в формате `HH:MM` (UTC)                          |
+
+#### targets
+
+| Поле            | Тип            | Описание                                                                 |
+|-----------------|----------------|--------------------------------------------------------------------------|
+| `id`            | int            | ID таргета                                                               |
+| `kind`          | string         | `EXERCISE_RESULT` \| `EXERCISE_SCORE` \| `BODY_WEIGHT` \| `ADHERENCE` \| `MUSCLE_LOAD` \| `RECORD` \| `TRAINING_COUNT` |
+| `label`         | string         | Человекочитаемое название цели                                          |
+| `unit`          | string         | Единица измерения                                                       |
+| `baselineValue` | number         | Значение на старте плана                                                |
+| `targetValue`   | number         | Целевое значение                                                        |
+| `direction`     | string         | `UP` — расти, `DOWN` — снижаться                                        |
+| `fact`          | number \| null | Фактическое значение; `null` — данных нет                               |
+| `expected`      | number         | Ожидание на текущую неделю (линейная интерполяция от baseline к target) |
+| `progress`      | number \| null | Доля пути от baseline к target; `null` — если факта нет или baseline == target |
+| `weekIndex`     | int            | Текущая неделя плана (с 1)                                              |
+| `status`        | string         | `achieved` \| `on_track` \| `ahead` \| `behind` \| `no_data`            |
+
+#### slots
+
+| Поле           | Тип            | Описание                                                                 |
+|----------------|----------------|--------------------------------------------------------------------------|
+| `id`           | int            | ID слота (используется в `POST /plan/slots/:slotId`)                     |
+| `plannedTo`    | ISO 8601       | Запланированные дата и время тренировки                                 |
+| `movedFrom`    | ISO 8601 \| null | Прежняя дата, если слот переносили                                     |
+| `status`       | string         | `PLANNED` \| `MATERIALIZED` \| `SKIPPED`                                 |
+| `state`        | string         | `done` \| `active` \| `planned` \| `missed` \| `skipped` — состояние слота с учётом связанной тренировки и текущей даты |
+| `templateId`   | int \| null    | ID шаблона тренировки                                                   |
+| `templateName` | string \| null | Название шаблона                                                        |
+| `trainingId`   | int \| null    | ID материализованной тренировки                                         |
+| `note`         | string \| null | Заметка пользователя (например, причина пропуска)                       |
+
+`status` — это статус записи в БД, `state` — вычисленное состояние для отображения: «выполнено» не хранится
+и выводится из связанной тренировки, как и неявный пропуск (дата прошла, тренировки нет).
+
+#### stats
+
+| Поле            | Тип            | Описание                                                       |
+|-----------------|----------------|----------------------------------------------------------------|
+| `total`         | int            | Всего слотов в плане                                           |
+| `completed`     | int            | Выполненные тренировки                                         |
+| `active`        | int            | Начатые, но не завершённые                                     |
+| `planned`       | int            | Запланированные на будущее                                     |
+| `missed`        | int            | Неявно пропущенные: дата прошла, тренировки нет                |
+| `skipped`       | int            | Явно отмеченные как пропущенные                                |
+| `moved`         | int            | Перенесённые слоты                                             |
+| `adherenceRate` | number \| null | Доля выполненных среди слотов с известным исходом; `null` — исходов нет |
+
+#### signals
+
+Массив сигналов плана. Каждый сигнал: `code`, `severity` (`info` \| `warn` \| `critical`), `message`
+и необязательный `details`. Возможные `code`: `adherence_low`, `slots_missed`, `slots_moved`,
+`targets_behind`, `plateau`, `recovery_conflicts`, `burnout_risk`, `underloaded_groups`, `plan_ending`.
+
+#### optsChanges
+
+Краткая история изменений опций прогрессии периода, которые план применил при активации
+(от новых к старым, не более 10 последних записей): `changedAt` (ISO 8601), `before` и `after` —
+объекты опций прогрессии.
+
+### POST /plan/slots/:slotId
+
+Действие над слотом плана.
+
+```
+POST /api/mobile/v1/plan/slots/42
+```
+
+**Тело запроса:**
+
+```json
+{ "action": "skip", "note": "болею" }
+```
+
+```json
+{ "action": "move", "plannedTo": "2026-12-21T18:00:00.000Z", "shiftTail": true }
+```
+
+| Поле        | Тип      | Обязательный          | Описание                                                          |
+|-------------|----------|-----------------------|-------------------------------------------------------------------|
+| `action`    | string   | да                    | `skip` — отметить пропущенным, `move` — перенести на дату        |
+| `note`      | string   | только для `skip`     | Заметка к слоту (причина пропуска)                               |
+| `plannedTo` | ISO 8601 | только для `move`     | Новая дата и время тренировки                                    |
+| `shiftTail` | boolean  | нет (для `move`)      | Сдвигать ли вместе со слотом все следующие слоты `PLANNED`. По умолчанию `true` |
+
+Поля чужого действия отклоняются с `400`, а не игнорируются: `plannedTo`/`shiftTail` с `action: "skip"`,
+`note` с `action: "move"`.
+
+**Ответ (200):**
+
+```json
+{
+  "slot": {
+    "id": 42,
+    "plannedTo": "2026-12-21T18:00:00.000Z",
+    "movedFrom": "2026-12-20T18:00:00.000Z",
+    "status": "PLANNED",
+    "templateId": 7,
+    "templateName": "Силовая А",
+    "trainingId": null,
+    "note": null
+  },
+  "warnings": ["План продлён на 1 дн. — хвост расписания уехал за прежний конец"]
+}
+```
+
+`slot` содержит те же поля, что и в `GET /plan`, кроме `state` — состояние слота считается только в полном
+ревью плана, поэтому после действия клиенту стоит перечитать `GET /plan` (там же обновятся `stats`, `signals`
+и `endDate`). `warnings` — неблокирующие предупреждения (продление плана, число сдвинутых слотов).
+
+Перенос слота со статусом `MATERIALIZED` обновляет `plannedTo` связанной тренировки и пересчитывает её
+оценку времени.
+
+### Ошибки плана
+
+| Статус | Тело ответа                                                | Причина                                             |
+|--------|------------------------------------------------------------|-----------------------------------------------------|
+| 401    | `{ "error": "Authorization header with Bearer token is required" }` | Отсутствует заголовок авторизации        |
+| 401    | `{ "error": "Invalid or expired token" }`                  | Токен невалиден или истёк                           |
+| 400    | `{ "error": "slotId must be a positive integer" }`         | `slotId` в пути не положительное целое              |
+| 400    | `{ "error": "Request body must be a valid JSON object" }`  | Тело не разобралось как JSON-объект                 |
+| 400    | `{ "error": "action must be 'skip' or 'move'" }`           | Неизвестное действие                                |
+| 400    | `{ "error": "plannedTo is required for action 'move'" }`   | Перенос без даты                                    |
+| 400    | `{ "error": "plannedTo must be a valid ISO 8601 datetime" }` | Дата не распарсилась                              |
+| 400    | `{ "error": "shiftTail must be a boolean" }`               | `shiftTail` передан не булем                        |
+| 400    | `{ "error": "note must be a string" }`                     | `note` передан не строкой                           |
+| 400    | `{ "error": "plannedTo is not supported for action 'skip'" }` | Поле чужого действия                             |
+| 400    | `{ "error": "shiftTail is not supported for action 'skip'" }` | Поле чужого действия                             |
+| 400    | `{ "error": "note is not supported for action 'move'" }`   | Поле чужого действия                                |
+| 400    | `{ "error": "Слот нельзя перенести в прошлое" }`           | Guard: новая дата раньше сегодняшнего дня (UTC)     |
+| 400    | `{ "error": "Слот уже материализован — сначала удали тренировку, потом отмечай пропуск" }` | Guard: нельзя пропустить материализованный слот |
+| 400    | `{ "error": "Тренировка уже начата — перенос невозможен" }` | Guard: тренировка слота уже начата                 |
+| 404    | `{ "error": "Слот не найден" }`                            | Слота нет или он принадлежит другому пользователю   |
+| 500    | `{ "error": "Internal server error" }`                     | Внутренняя ошибка сервера                           |
+
+Ошибки guard'ов приходят из `src/core/plan.ts` без изменений — сервер их не глотает.
