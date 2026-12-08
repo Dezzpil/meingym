@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [3.10.1](https://github.com/Dezzpil/meingym/compare/v3.10.0...v3.10.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* исправить ширину страниц на больших экранах ([6a14fc7](https://github.com/Dezzpil/meingym/commits/6a14fc7ea370ed6ff77f05b028d6154a9885fb3d))
+
 ## [3.10.0](https://github.com/Dezzpil/meingym/compare/v3.9.1...v3.10.0) (2026-12-08)
 
 
