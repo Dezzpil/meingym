@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.10.0](https://github.com/Dezzpil/meingym/compare/v3.9.1...v3.10.0) (2026-12-08)
+
+
+### Features
+
+* план тренировок на период — расписание, цели и материализация слотов ([5a0d1e4](https://github.com/Dezzpil/meingym/commits/5a0d1e4bd1d9ccc208380e203453b12fab8d413f))
+* страница подключения MCP-клиента с готовыми конфигами агентов ([6878c4b](https://github.com/Dezzpil/meingym/commits/6878c4b507fc9c4590258f5104387bdf60aeeb81))
+
+
+### Bug Fixes
+
+* заголовок упражнения в MCP берёт название при пустом алиасе ([72ece8a](https://github.com/Dezzpil/meingym/commits/72ece8ae72214ecdc19a269218c38e2626330c49))
+
 ### [3.9.1](https://github.com/Dezzpil/meingym/compare/v3.9.0...v3.9.1) (2026-12-07)
 
 
