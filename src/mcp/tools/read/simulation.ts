@@ -251,7 +251,7 @@ export function registerSimulationTools(server: McpServer, ctx: McpAuthContext) 
       return jsonResult({
         action: {
           id: action.id,
-          title: action.alias ?? action.title,
+          title: action.alias || action.title,
           rig: action.rig,
           isDurationBased: action.isDurationBased,
         },
@@ -344,7 +344,7 @@ export function registerSimulationTools(server: McpServer, ctx: McpAuthContext) 
 
         exercises.push({
           actionId: action.id,
-          title: action.alias ?? action.title,
+          title: action.alias || action.title,
           action: {
             base: action.base,
             rig: action.rig,
@@ -437,7 +437,7 @@ export function registerSimulationTools(server: McpServer, ctx: McpAuthContext) 
         }
         plan.push({
           actionId: action.id,
-          title: action.alias ?? action.title,
+          title: action.alias || action.title,
           rig: action.rig,
           require: action.require,
           isDurationBased: action.isDurationBased,

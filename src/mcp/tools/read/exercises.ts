@@ -350,7 +350,7 @@ export function registerExerciseTools(server: McpServer, ctx: McpAuthContext) {
           },
           similar: getSimilarActions(action).map((similar) => ({
             id: similar.id,
-            title: similar.alias ?? similar.title,
+            title: similar.alias || similar.title,
           })),
           userApproachGroups: {
             STRENGTH: mapGroup(action.ActionStrength),

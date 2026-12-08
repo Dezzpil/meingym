@@ -310,7 +310,7 @@ export function registerTrainingTools(server: McpServer, ctx: McpAuthContext) {
             },
             exercisesCount: exercises.length,
             exerciseTitles: exercises.map(
-              (exercise) => exercise.Action.alias ?? exercise.Action.title,
+              (exercise) => exercise.Action.alias || exercise.Action.title,
             ),
             purposes: computePurposeShares(
               exercises.map((exercise) => exercise.purpose),
@@ -528,7 +528,7 @@ export function registerTrainingTools(server: McpServer, ctx: McpAuthContext) {
           id: exercise.id,
           priority: exercise.priority,
           actionId: exercise.actionId,
-          actionTitle: exercise.Action.alias ?? exercise.Action.title,
+          actionTitle: exercise.Action.alias || exercise.Action.title,
           actionTitleFull: exercise.Action.title,
           rig: exercise.Action.rig,
           require: exercise.Action.require,
@@ -612,7 +612,7 @@ export function registerTrainingTools(server: McpServer, ctx: McpAuthContext) {
           trainingExerciseId: duration.trainingExerciseId,
           actionId: duration.TrainingExercise.actionId,
           actionTitle:
-            duration.TrainingExercise.Action.alias ??
+            duration.TrainingExercise.Action.alias ||
             duration.TrainingExercise.Action.title,
           executionId: duration.executionId,
         })),
@@ -679,7 +679,7 @@ export function registerTrainingTools(server: McpServer, ctx: McpAuthContext) {
         personalRecords: records.map((record) => ({
           id: record.id,
           actionId: record.actionId,
-          actionTitle: record.Action.alias ?? record.Action.title,
+          actionTitle: record.Action.alias || record.Action.title,
           isDurationBased: record.Action.isDurationBased,
           purpose: record.purpose,
           type: record.type,

@@ -274,7 +274,7 @@ export function registerAnalyticsTools(server: McpServer, ctx: McpAuthContext) {
       return jsonResult({
         action: {
           id: action.id,
-          title: action.alias ?? action.title,
+          title: action.alias || action.title,
           titleFull: action.title,
           base: action.base,
           rig: action.rig,
@@ -390,7 +390,7 @@ export function registerAnalyticsTools(server: McpServer, ctx: McpAuthContext) {
         items: records.map((record) => ({
           id: record.id,
           actionId: record.actionId,
-          actionTitle: record.Action.alias ?? record.Action.title,
+          actionTitle: record.Action.alias || record.Action.title,
           isDurationBased: record.Action.isDurationBased,
           purpose: record.purpose,
           purposeTitle: PurposeName[record.purpose],
