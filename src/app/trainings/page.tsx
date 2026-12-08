@@ -168,7 +168,7 @@ export default async function TrainingsPage({ searchParams }: PageParams) {
 
   return (
     <>
-      <div className="trainings-page">
+      <div>
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <h1 className="h3 mb-0">Тренировки</h1>
           <Link

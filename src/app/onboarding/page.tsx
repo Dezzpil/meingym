@@ -19,7 +19,7 @@ export default async function OnboardingPage() {
   })) as UserInfo;
 
   return (
-    <div className="container py-5">
+    <div className="container-fluid py-5">
       <OnboardingWizard
         userId={userId}
         currentExperience={userInfo.trainingExperience}
