@@ -34,16 +34,22 @@ export default async function McpTokensPage() {
     <>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h1 className="h3 mb-0">MCP-токены</h1>
-        <Link className="btn btn-outline-primary" href="/digests">
-          Еженедельные сводки
-        </Link>
+        <div className="d-flex flex-wrap gap-2">
+          <Link className="btn btn-outline-primary" href="/mcp-connect">
+            Подключение клиентов
+          </Link>
+          <Link className="btn btn-outline-secondary" href="/digests">
+            Еженедельные сводки
+          </Link>
+        </div>
       </div>
 
       <p className="text-muted">
         Персональные токены доступа для внешних агентов. Токен передаётся в
         заголовке <code>Authorization: Bearer mgmcp_…</code> на адрес{" "}
         <code>/api/mcp</code>. В базе хранится только хэш, поэтому выпущенный
-        токен показывается один раз.
+        токен показывается один раз. Готовые конфиги для агентов — на странице{" "}
+        <Link href="/mcp-connect">Подключение MCP-клиента</Link>.
       </p>
 
       <McpTokenForm />

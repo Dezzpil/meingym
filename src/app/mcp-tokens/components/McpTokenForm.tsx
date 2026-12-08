@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { handleMcpTokenIssue } from "@/app/mcp-tokens/actions";
@@ -162,7 +163,9 @@ export default function McpTokenForm() {
             <div className="small mb-2">
               Подключение MCP-клиента: адрес{" "}
               <code>{origin ? `${origin}/api/mcp` : "/api/mcp"}</code>, заголовок{" "}
-              <code>Authorization: Bearer {issuedToken}</code>
+              <code>Authorization: Bearer {issuedToken}</code>. Готовые конфиги
+              для агентов — на странице{" "}
+              <Link href="/mcp-connect">Подключение MCP-клиента</Link>.
             </div>
             <pre className="bg-body-tertiary rounded p-3 small mb-0 text-break">
               {JSON.stringify(
